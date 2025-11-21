@@ -1,0 +1,20 @@
+Safe travelling app in a London Borough - Kensington & Chelsea
+
+A user inputs a start location and a destination location
+
+We need to call the police api to find instances of crimes on the way.
+We will query the police api once to pull all the the crimes in the Borough
+from the last 18 months into our database. 
+
+we need to query open street maps and create a database of the streets in
+the borough
+https://osmnx.readthedocs.io/en/stable/
+We should alert the user to crimes along their route
+
+https://claude.ai/share/9b9f6cf8-e0de-4854-8283-233ec579c60c
+
+Later we can add:
+- crimes at particular times of day (user can input a start time)
+- we should plan routes that avoid crime hotspots
+- how well-lit are the streets
+- other Boroughs
