@@ -3,3 +3,4 @@ osmnx==2.0.6
 requests==2.32.5
 scikit-learn==1.7.2
 matplotlib==3.10.7
+sqlalchemy==2.0.44
