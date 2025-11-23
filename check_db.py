@@ -137,9 +137,9 @@ def run_checks():
                 bgcolor="black",        # Cool dark mode
                 show=False,
                 save=True,
-                filepath="route_check.png" 
+                filepath="Images/route_check.png" 
             )
-            print("Done! Open \"route_check.png\" to see the backend logic in action.")
+            print("Done! Open \"Images/route_check.png\" to see the backend logic in action.")
 
             for i in range(len(path) - 1):
                 u = path[i]
