@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+
+    <html>
+    <head>
+        <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+        <title>
+            {{title}}
+        </title>
+    </head>
+
+    <body>
+        <h1>
+            {{h1 | safe}}
+        </h1>
+        
+        <p>
+            {% if intro %}
+            {{intro}}
+            <br><br>
+            {% endif %}
+            {% if route_image %}
+                <img src="{{ route_image }}" alt="Your safe route">
+            {% endif%}
+            {{form_entry}}
+            <br><br>
+            <form action="/" method="post">
+              <label for="start_lat">Start latitude:</label>
+              <input type="text" id="start_lat" name="start_lat">
+              <label for="start_lon">Start longitude:</label>
+              <input type="text" id="start_lon" name="start_lon">
+              <br>
+              <label for="end_lat">Destination latitude:</label>
+              <input type="text" id="end_lat" name="end_lat">
+              <label for="end_lon">Destination longitude:</label>
+              <input type="text" id="end_lon" name="end_lon">
+              <br>
+              <input type="submit" value="Submit">
+            </form>
+            <br><br>
+        </p>
+    </body>
+
+</html>
