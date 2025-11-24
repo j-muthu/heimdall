@@ -16,6 +16,7 @@ when users search for specific locations, we route this to the osm api
 
 ## testing/deployment
 need to implement pytest & procfile test
+& deployment
 
 ## frontend
 render a map 
@@ -30,3 +31,5 @@ allow users to filter:
 - by crime type
 
 allow sliding scale between speed and safety (max speed goes straight there) 
+
+## 6 page report
