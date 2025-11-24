@@ -1,0 +1,32 @@
+# todo.txt
+
+## database
+load the data called from the apis into a database
+- police.uk and osm
+
+## pipeline
+to load in data from a larger area, we need to do a grid search
+
+if there are more than 10k crimes in the defined area, the police.uk
+api returns 503. we then need to handle this by halving the defined area or smth,
+and keep halving until it works (then move onto the next grid)
+
+## backend
+when users search for specific locations, we route this to the osm api
+
+## testing/deployment
+need to implement pytest & procfile test
+
+## frontend
+render a map 
+- highlight streets with crime
+- highlight lit streets
+- allow users to search for specific locations
+
+beautify with tailwind (dw too much abt this)
+- allow it to be readable by multiple device sizes
+
+allow users to filter:
+- by crime type
+
+allow sliding scale between speed and safety (max speed goes straight there) 

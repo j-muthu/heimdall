@@ -19,7 +19,8 @@ def heimdall_home():
             ({end_lat}, {end_lon})""",
             "h1": """Here's a safe route from ({start_lat}, {start_lon}) to
             ({end_lat}, {end_lon})""",
-            "route_image": """/static/route_check.png""",
+            "route_image": """/static/route_check.png""", 
+            # change the image to render how well lit it is (glow for light)
             "form_entry": """Want to plan another route? 
             Enter the latitude and longitude of 
             your new start point and destination:"""
