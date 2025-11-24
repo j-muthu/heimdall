@@ -1,27 +1,34 @@
 # todo.txt
+SEARCH FOR YOUR NAME!
 
-## database
+## database - josh
 load the data called from the apis into a database
 - police.uk and osm
 
-## pipeline
+## pipeline - josh
 to load in data from a larger area, we need to do a grid search
 
 if there are more than 10k crimes in the defined area, the police.uk
 api returns 503. we then need to handle this by halving the defined area or smth,
 and keep halving until it works (then move onto the next grid)
 
-## backend
+## backend - finn
 when users search for specific locations, we route this to the osm api
+- gives top results                
+if there are multiple potential start and destination locations based on the user's search, 
+we say so, and give the user the option to select them 
+(and if their desired location isn't on the list, we tell them to be more specific with their search)
+
+render map
+- highlight streets with crime
+- highlight lit streets
 
 ## testing/deployment
 need to implement pytest & procfile test
 & deployment
 
-## frontend
-render a map 
-- highlight streets with crime
-- highlight lit streets
+## frontend - josh
+display map (see backend)
 - allow users to search for specific locations
 
 beautify with tailwind (dw too much abt this)
@@ -32,4 +39,4 @@ allow users to filter:
 
 allow sliding scale between speed and safety (max speed goes straight there) 
 
-## 6 page report
+## 6 page report - noam
