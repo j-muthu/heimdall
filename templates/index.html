@@ -39,16 +39,20 @@
                  shortest path algorithm -->
                 <div style="display: flex; align-items: center; gap: 10px;">
                     <span>Speed</span>
-                    <input type="range" name="slider_value" min="0" max="4" value="2">
+                    <input type="range" name="slider_value" min="0" max="4" value="4">
                     <span>Safety</span>
                 </div>
                 <br>
                 <!-- filter for different crime types (currently just placeholder crimes -
                  see https://data.police.uk/api/crime-categories?date=2025-10)-->
                 <label><input type="checkbox" name="crime_type" value="theft"> theft</label>
+                <br>
                 <label><input type="checkbox" name="crime_type" value="assault"> assault</label>
+                <br>
                 <label><input type="checkbox" name="crime_type" value="burglary"> burglary</label>
+                <br>
                 <label><input type="checkbox" name="crime_type" value="vandalism"> vandalism</label>
+                <br>
                 <input type="submit" value="Submit">
             </form>
             <br><br>
