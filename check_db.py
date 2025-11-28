@@ -1,21 +1,25 @@
 import networkx as nx
 import osmnx as ox
 import shapely.wkt
-import matplotlib.pyplot as plt
 from sqlalchemy import select, func, or_
 from sqlalchemy.orm import Session
 from database import engine
 from models import Edge, Node
 
+
 # Helper function to find nearest node ID from DB using Euclidean distance
-# (In production, we would use the graph from osmnx, but this proves the DB works on its own)
+# (In production, we would use the graph from osmnx,
+# but this proves the DB works on its own)
 def get_nearest_node_id(session, target_lat, target_lon):
     # Order by distance squared: (lat-t_lat)^2 + (lon-t_lon)^2
     stmt = select(Node.id).order_by(
-        ((Node.lat - target_lat) * (Node.lat - target_lat) +
-         (Node.lon - target_lon) * (Node.lon - target_lon))
+        (
+            (Node.lat - target_lat) * (Node.lat - target_lat) +
+            (Node.lon - target_lon) * (Node.lon - target_lon)
+        )
     ).limit(1)
     return session.scalar(stmt)
+
 
 def run_checks():
     print("Coneccting to safewalk.db...")
@@ -32,7 +36,8 @@ def run_checks():
         print(f"Edges in DB: {edge_count}")
 
         # Check 3: Find the most dangerous street
-        # Equivalent to SQL: SELECT * FROM EDGES ORDER BY TOTAL_CRIM DESC LIMIT 1
+        # Equivalent to SQL:
+        # SELECT * FROM EDGES ORDER BY TOTAL_CRIM DESC LIMIT 1
         print("\nCheck 3: Checking most dangerous street...")
         stmt = select(Edge).order_by(Edge.total_crime.desc()).limit(1)
         dangerous_edge = session.scalar(stmt)
@@ -45,8 +50,10 @@ def run_checks():
             print(f" - Breakdown: {dangerous_edge.crime_breakdown}")
             print(f" - Lit?: {dangerous_edge.is_lit}")
 
-        # Check 4: Find a specific coordinate (Snapping test) and get crime breakdown
-        # We look near South Kensington Station (Lat: 51.494, LON: -0.173)
+        # Check 4: Find a specific coordinate (Snapping test) and
+        # get crime breakdown.
+        # We look near South Kensington Station:
+        # (Lat: 51.494, LON: -0.173)
         print("\nCheck 4: Inspecting Crime at South Kensingtion Station...")
         sk_lat = 51.494
         sk_lon = -0.173
@@ -70,10 +77,9 @@ def run_checks():
             else:
                 print(f"    -> {edge.name or "Unnamed"}: Safe (0 crimes)")
 
-        
         # Check 5: Simple Pathfinding
         print("\nCheck 5: Pathfinding Imperial College -> South Ken Station")
-        
+
         # First, load the nodes (we need them for the plotting later)
         print("    Loading Nodes...")
         all_nodes = session.scalars(select(Node)).all()
@@ -93,7 +99,7 @@ def run_checks():
         print("    Loading Edges...")
         all_edges = session.scalars(select(Edge)).all()
 
-        for edge in all_edges:            
+        for edge in all_edges:
             # Add edge with key=0 (standard for simple graphs)
             G.add_edge(
                 edge.u_node,
@@ -105,13 +111,13 @@ def run_checks():
                 name=edge.name,
             )
         print(f"        Load {len(all_edges)} edges.")
-        
+
         # Now, define Imperial College location.
         ic_lat, ic_lon = 51.4988, -0.1749
 
         # Get start and end nodes
         start_node = get_nearest_node_id(session, ic_lat, ic_lon)
-        end_node = node_id # reusing node_id from earlier
+        end_node = node_id  # reusing node_id from earlier
 
         print(f"    - Route: {start_node} -> {end_node}")
 
@@ -133,17 +139,17 @@ def run_checks():
                 route_color="r",        # Red path
                 route_linewidth=4,      # Thick line
                 node_size=0,            # Hide dots
-                edge_color="#555555", # Grey background streets
+                edge_color="#555555",   # Grey background streets
                 bgcolor="black",        # Cool dark mode
                 show=False,
                 save=True,
-                filepath="Images/route_check.png" 
+                filepath="Images/route_check.png"
             )
             print("Done! Open \"Images/route_check.png\" to see the backend logic in action.")
 
             for i in range(len(path) - 1):
                 u = path[i]
-                v = path[i+1]
+                v = path[i + 1]
                 data = G[u][v][0]
 
                 dist = data["length"]
@@ -155,9 +161,9 @@ def run_checks():
 
                 # Print just the first few and last few steps to avoid spamming console
                 if i < 5 or i > len(path) - 6:
-                    print(f"    {i+1}. Walk {dist:.0f}m along {name} (Risk: {crime})")
+                    print(f"    {i + 1}. Walk {dist:.0f}m along {name} (Risk: {crime})")
                 elif i == 5:
-                    print(f"    ... (walking) ...")
+                    print("    ... (walking) ...")
 
             print(f"    - TOTAL TRIP: {total_dist:.0f} meters")
             print(f"    - TOTAL RISK EXPOSURE: {total_risk} crimes passed")

@@ -1,5 +1,13 @@
+# Downloaded and cached files for Python packages
 venv
 .venv
 cache
 __pycache__
+*.pyc
+reveal_env.py
+
+# Database artifact (binary file)
 *.db
+
+# Local editor config files
+.idea

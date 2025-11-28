@@ -1,0 +1,14 @@
+# This file is used to specify files and directories that should be ignored by Tsuru.
+
+# Downloaded and cached files for Python packages
+venv
+__pycache__
+*.pyc
+*.sqlite
+*.db
+
+# Local editor configuration files
+.idea
+.vscode
+.env
+.flake8

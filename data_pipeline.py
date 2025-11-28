@@ -4,12 +4,12 @@ import requests
 import time
 from datetime import datetime, timedelta
 from collections import Counter
-from shapely.geometry import LineString, Point
+from shapely.geometry import LineString
 from sqlalchemy.orm import Session
 from sqlalchemy import delete
-
 from database import engine, Base
 from models import Edge, Node
+
 
 # ---- Configs ----
 LAT, LON = 51.495, -0.183
@@ -17,14 +17,16 @@ RADIUS = 1500
 PLACE_NAME = "South Kensington, London"
 API_LAT, API_LON = 51.495, -0.183
 
+
 def get_last_18_months():
     dates = []
     today = datetime.now()
-    start_date = today - timedelta(days=60) # when I tried it, there was a 2 month gap
+    start_date = today - timedelta(days=60)  # got a 2 month gap
     for i in range(18):
         d = start_date - timedelta(days=30 * i)
         dates.append(d.strftime("%Y-%m"))
     return dates
+
 
 def extract_highway_info(data):
     highway = data.get("highway", "")
@@ -38,6 +40,7 @@ def extract_highway_info(data):
         lit_status = True
 
     return str(highway), lit_status
+
 
 def run_pipeline():
     # Setup database
@@ -57,7 +60,7 @@ def run_pipeline():
     for date in months:
         print(f"Fetching {date}...")
         try:
-            url = f"https://data.police.uk/api/crimes-street/all-crime?lat={API_LAT}&lng={API_LON}&date={date}"
+            url = f"https://data.police.uk/api/crimes-street/all-crime?lat={API_LAT}&lng={API_LON}&date={date}"  # noqa: E501
             resp = requests.get(url, timeout=10)
 
             if resp.status_code == 200:
@@ -74,13 +77,14 @@ def run_pipeline():
                     print("No data.")
             else:
                 print(f"Status {resp.status_code}")
-            time.sleep(0.1) # since the API is rate limited, we wait for a moment
+            time.sleep(0.1)  # wait a moment b/c of rate limit
         except Exception as e:
             print(f"Error: {e}")
-    
+
     if not all_crimes:
+        # Empty fallback
         print("No crimes found (or API failed). Proceeding with geometry fix anyway.")
-        total_crime_df = pd.DataFrame(columns=['location', 'category', 'id']) # Empty fallback
+        total_crime_df = pd.DataFrame(columns=['location', 'category', 'id'])
     else:
         total_crime_df = pd.concat(all_crimes)
         if 'id' in total_crime_df.columns:
@@ -98,7 +102,7 @@ def run_pipeline():
         # Assign Node ID to the dataframe
         total_crime_df["node_id"] = nearest_node_ids
         # GROUP BY Node and Category to get counts
-        # Result: 
+        # Result:
         crime_groups = total_crime_df.groupby(["node_id", "category"]).size()
     else:
         crime_groups = {}
@@ -135,7 +139,8 @@ def run_pipeline():
 
         highway_type, is_lit = extract_highway_info(data)
         name_obj = data.get("name", "Unknown")
-        if isinstance(name_obj, list): name_obj = name_obj[0]
+        if isinstance(name_obj, list):
+            name_obj = name_obj[0]
 
         # Fix missing geometry for straight roads:
         if "geometry" in data:
@@ -148,10 +153,10 @@ def run_pipeline():
             v_node = G.nodes[v]
             # LineString takes [(x1,y1),(x2,y2)]
             geometry_obj = LineString([
-                (u_node["x"], u_node["y"]), 
+                (u_node["x"], u_node["y"]),
                 (v_node["x"], v_node["y"])
             ])
-        
+
         # Convert the WKT String for Database
         geometry_str = str(geometry_obj)
 
@@ -160,7 +165,7 @@ def run_pipeline():
             v_node=v,
             length=data["length"],
             total_crime=total_risk,
-            crime_breakdown=dict(total_breakdown), # convert counter back into dict, i.e., JSON
+            crime_breakdown=dict(total_breakdown),  # convert counter back into dict, i.e., JSON
             highway_type=str(highway_type),
             is_lit=is_lit,
             name=str(name_obj),
@@ -191,6 +196,7 @@ def run_pipeline():
         session.commit()
 
     print(f"SUCCESS: Saved {len(bulk_nodes)} nodes and {len(bulk_edges)} edges to database.")
+
 
 if __name__ == "__main__":
     run_pipeline()
