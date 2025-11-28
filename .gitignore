@@ -11,3 +11,6 @@ reveal_env.py
 
 # Local editor config files
 .idea
+
+# Environmental Variables
+.env
