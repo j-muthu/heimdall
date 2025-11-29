@@ -70,7 +70,7 @@ def route_plotter():
 # =======
 # Backend
 # =======
-@app.get('api/search')
+@app.get('/api/search')
 def search_location():
     """
     Proxy for Nominatim.
