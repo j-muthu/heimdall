@@ -118,8 +118,8 @@ def get_route():
 
     start = data['start']
     end = data['end']
-    safety = ['safety', 0.0]  # default value of 0
-    exclusions = ['exclude', []]  # default empty list
+    safety = data.get('safety', 0.0)  # default value of 0
+    exclusions = data.get('exclude', [])  # default empty list
 
     # Logic (needs to be reworked to be proper)
     # TODO: Dijkstra using G and 'exclusions'
