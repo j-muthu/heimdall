@@ -18,7 +18,7 @@ if os.getenv("PGHOST"):
         port=os.getenv("PGPORT"),
         database=os.getenv("PGDATABASE"),
         # we need this, since some street names contain ` instead of ', which ASCII can't encode
-        query={"client_encoding": "utf8"} 
+        query={"client_encoding": "utf8"}
     )
 else:
     # Local Development (Laptop), since we do not have access to remote

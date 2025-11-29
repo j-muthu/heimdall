@@ -3,6 +3,7 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 from models import Node, Edge
 
+
 # This forces a connection to LOCAL SQLite for the export
 # We bypass database.py here to ensure we don't accidentally connect to prod if env vars are set
 engine = create_engine("sqlite:///safewalk.db")
@@ -17,8 +18,8 @@ with Session(engine) as session:
     nodes = session.scalars(select(Node)).all()
     for n in nodes:
         data["nodes"].append({
-            "id": n.id, 
-            "lat": n.lat, 
+            "id": n.id,
+            "lat": n.lat,
             "lon": n.lon
         })
     print(f"Captured {len(data['nodes'])} nodes.")
@@ -33,7 +34,7 @@ with Session(engine) as session:
             "v_node": e.v_node,
             "length": e.length,
             "total_crime": e.total_crime,
-            "crime_breakdown": e.crime_breakdown, # SQLAlchemy handles the Dict to JSON conversion
+            "crime_breakdown": e.crime_breakdown,  # SQLAlchemy handles the Dict to JSON conversion
             "highway_type": e.highway_type,
             "is_lit": e.is_lit,
             "name": e.name,
@@ -44,6 +45,6 @@ with Session(engine) as session:
 # Save file
 print("Writing seed_data.json...")
 with open("seed_data.json", "w") as f:
-    json.dump(data, f, indent=None) # No indentation to save space
+    json.dump(data, f, indent=None)  # No indentation to save space
 
 print("SUCCESS: Data exported.")
