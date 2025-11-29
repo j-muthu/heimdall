@@ -1,0 +1,71 @@
+import networkx as nx
+import shapely.wkt
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+from database import engine
+from models import Edge, Node
+
+
+# Global Graph variable
+GRAPH = None
+
+
+def get_graph():
+    """
+    Returns the loaded graph. Checks, whether
+    it is loaded or not. If not loaded, then
+    it loads the graph into the working memory.
+    """
+    global GRAPH
+    if GRAPH is None:
+        GRAPH = load_graph_from_db()
+    return GRAPH
+
+
+# Load Graph from Database
+def load_graph_from_db():
+    print("--- LOADING GRAPH INTO MEMORY ---")
+    G = nx.MultiDiGraph()
+    G.graph["crs"] = "EPSG:4326"  # Same as in data_pipeline.py, standard Lat/Lon protocol
+
+    # Get data from database
+    with Session(engine) as session:
+        # Load nodes
+        nodes = session.scalars(select(Node)).all()
+        for node in nodes:
+            G.add_node(node.id, x=node.lon, y=node.lat)
+        print(f"Loaded {len(nodes)} nodes.")
+
+        # Load edges (only the parts we really want in the working memory)
+        stmt = select(
+            Edge.u_node,
+            Edge.v_node,
+            Edge.length,
+            Edge.total_crime,
+            Edge.crime_breakdown,
+            Edge.geometry,
+            Edge.name
+        )
+        edges = session.execute(stmt).all()
+
+        for u, v, length, crime, breakdown, geom_wkt, name in edges:
+            geom = None
+            if geom_wkt:
+                try:
+                    geom = shapely.wkt.loads(geom_wkt)
+                except Exception:
+                    pass
+
+            G.add_edge(
+                u,
+                v,
+                key=0,
+                length=length,
+                total_crime=crime,
+                crime_breakdown=breakdown,
+                geometry=geom,
+                name=name
+            )
+        print(f"Loaded {len(edges)} edges.")
+
+    return G
