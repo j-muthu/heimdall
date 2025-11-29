@@ -1,3 +1,14 @@
+# import osmnx as ox
+# import pandas as pd
+# import requests
+# import time
+# from datetime import datetime, timedelta
+# from collections import Counter
+# from shapely.geometry import LineString
+# from sqlalchemy.orm import Session
+# from sqlalchemy import delete
+# from database import engine, Base
+# from models import Edge, Node
 import osmnx as ox
 import pandas as pd
 import requests
@@ -5,11 +16,16 @@ import time
 from datetime import datetime, timedelta
 from collections import Counter
 from shapely.geometry import LineString
+from sqlalchemy import create_engine, delete
 from sqlalchemy.orm import Session
-from sqlalchemy import delete
-from database import engine, Base
-from models import Edge, Node
 
+# Import Models, but NOT the engine from database.py
+from models import Base, Edge, Node
+
+# --- FORCE LOCAL SQLITE --- might change back if josh works
+DB_NAME = "safewalk.db"
+print(f"--- FORCING LOCAL SQLITE CONNECTION: {DB_NAME} ---")
+engine = create_engine(f"sqlite:///{DB_NAME}")
 
 # ---- Configs ----
 LAT, LON = 51.495, -0.183
