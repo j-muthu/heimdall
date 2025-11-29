@@ -37,7 +37,7 @@ def run_checks():
 
         # Check 3: Find the most dangerous street
         # Equivalent to SQL:
-        # SELECT * FROM EDGES ORDER BY TOTAL_CRIM DESC LIMIT 1
+        # SELECT * FROM EDGES ORDER BY TOTAL_CRIME DESC LIMIT 1
         print("\nCheck 3: Checking most dangerous street...")
         stmt = select(Edge).order_by(Edge.total_crime.desc()).limit(1)
         dangerous_edge = session.scalar(stmt)
