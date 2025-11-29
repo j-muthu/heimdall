@@ -22,7 +22,7 @@ def get_last_18_months():
     dates = []
     today = datetime.now()
     start_date = today - timedelta(days=60)  # got a 2 month gap
-    for i in range(1):
+    for i in range(18):
         d = start_date - timedelta(days=30 * i)
         dates.append(d.strftime("%Y-%m"))
     return dates
@@ -163,7 +163,7 @@ def run_pipeline():
         edge = Edge(
             u_node=u,
             v_node=v,
-            length=data["length"],
+            length=float(data["length"]),
             total_crime=total_risk,
             crime_breakdown=dict(total_breakdown),  # convert counter back into dict, i.e., JSON
             highway_type=str(highway_type),
