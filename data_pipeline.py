@@ -22,7 +22,7 @@ def get_last_18_months():
     dates = []
     today = datetime.now()
     start_date = today - timedelta(days=60)  # got a 2 month gap
-    for i in range(18):
+    for i in range(6):
         d = start_date - timedelta(days=30 * i)
         dates.append(d.strftime("%Y-%m"))
     return dates
