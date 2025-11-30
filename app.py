@@ -140,6 +140,29 @@ def get_route():
     safety_slider = float(data.get('safety', 0.0))  # default value of 0
     exclusions = set(data.get('exclude', []))  # default empty list
 
+    # Get lighting preference (default ignore)
+    # Options: 'ignore', 'prefer', 'strict'
+    lighting_mode = data.get('lighting', 'ignore')
+
+    # Defining Road Hierarchies
+    BUSY_ROADS = {
+        'primary',
+        'primary_link',
+        'secondary',
+        'secondary_link',
+        'tertiary',
+        'tertiary_link'
+    }
+    VULNERABLE_ROADS = {
+        'footway',
+        'service',
+        'path',
+        'track',
+        'cycleway',
+        'steps',
+        'pedestrian'
+    }
+
     # Snaping to closest nodes.
     try:
         start_node = find_nearest_node(G, start_lon, start_lat)
@@ -156,7 +179,10 @@ def get_route():
             edge_data = edge[0]
 
         length = edge_data.get('length', 1.0)
+
+        # GET CRIME COUNT BASED ON FILTERS:
         crime_breakdown = edge_data.get('crime_breakdown', {})
+        relevant_crime_count = 0
 
         if crime_breakdown and isinstance(crime_breakdown, dict) and len(crime_breakdown) > 0:
             relevant_crime_count = sum(
@@ -165,17 +191,44 @@ def get_route():
                 if crime_type not in exclusions
             )
         else:
-            # 3. FALLBACK: If dict is empty/None, use the raw total!
+            # FALLBACK: If dict is empty/None, use the raw total!
             # This ensures the routing algorithm SEES the risk.
             relevant_crime_count = edge_data.get('total_crime', 0)
 
-        # 4. NUCLEAR PENALTY
-        # If there is crime, add 50km (50,000m) to the distance.
-        if relevant_crime_count > 0 and safety_slider > 0:
-            penalty = relevant_crime_count * safety_slider * 50000
-            return length + penalty
+        # GET CORRECT SCALE DEPENDING ON ROAD TYPE
+        highway_type = str(edge_data.get('highway_type', 'residential')).lower()
 
-        return length
+        # Default scale:
+        road_type_scale = 1.0
+
+        if highway_type in BUSY_ROADS:
+            # Main Road, i.e., scale crime down
+            road_type_scale = 0.1
+        elif highway_type in VULNERABLE_ROADS:
+            # Alley, i.e., scale crime up
+            road_type_scale = 2.0
+
+        # CRIME PENALTY FORMULA: Add 10 meters per 1 crime on the path at safety = 1
+        crime_penalty = 0
+        if relevant_crime_count > 0 and safety_slider > 0:
+            crime_penalty = relevant_crime_count * safety_slider * 10 * road_type_scale
+
+        # CALCULATE LIGHT PENALTY:
+        lighting_penalty = 0
+        is_lit = edge_data.get('is_lit', False)  # Default unlit if missing
+
+        if not is_lit:
+            if lighting_mode == 'strict':
+                # Add an insane penalty to make unlit streets practically impossible
+                lighting_penalty = 100000
+            elif lighting_mode == 'prefer':
+                # Add a moderate penalty of 5 times the road length (so shorter unlit roads are fine)
+                lighting_penalty = length * 20
+
+        print(length, is_lit, lighting_penalty)
+
+        # Return final weighting of the road
+        return length + crime_penalty + lighting_penalty
 
     # Path finding using Dijkstra
     try:
@@ -184,6 +237,9 @@ def get_route():
         path_coords = []
         total_dist = 0
         filtered_risk = 0
+
+        # TODO: DELETE AFTER DEBUGGING!
+        segment_details = []
 
         for i in range(len(path_ids) - 1):
             u = path_ids[i]  # this node
@@ -214,21 +270,35 @@ def get_route():
                 )
             else:
                 edge_risk = edge_data.get('total_crime', 0)
-
             filtered_risk += edge_risk
+
+            # TODO: DELETE AFTER DEBUGGING
+            # Capture Attributes for this segment
+            segment_details.append({
+                "step": i + 1,
+                "street_name": edge_data.get('name', 'Unknown'),
+                "highway_type": edge_data.get('highway_type', 'unknown'),
+                "is_lit": edge_data.get('is_lit', False),
+                "length": round(edge_data.get('length', 0), 2),
+                "segment_risk": edge_risk
+            })
 
         # Return GeoJSON (Contract)
         return jsonify({
             "type": "Feature",
             "geometry": {
                 "type": "LineString",
-                "coordinates": path_coords
+                "coordinates": path_coords,
             },
             "properties": {
                 "risk_score": filtered_risk,
                 "length_meters": round(total_dist, 2),
                 "safety_setting": safety_slider,
-                "excluded_crimes": list(exclusions)
+                "excluded_crimes": list(exclusions),
+                "lighting_preference": lighting_mode,
+
+                # TODO: DELETE AFTER DEBUGGING
+                "route_segments": segment_details
             }
         })
 

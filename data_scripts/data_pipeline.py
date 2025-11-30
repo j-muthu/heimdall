@@ -22,6 +22,10 @@ from sqlalchemy.orm import Session
 # Import Models, but NOT the engine from database.py
 from models import Base, Edge, Node
 
+
+# We need to tell osmnx that 'lit' is also a relevant attribute!
+ox.settings.useful_tags_way += ["lit"]
+
 # --- FORCE LOCAL SQLITE --- might change back if josh works
 DB_NAME = "safewalk.db"
 print(f"--- FORCING LOCAL SQLITE CONNECTION: {DB_NAME} ---")

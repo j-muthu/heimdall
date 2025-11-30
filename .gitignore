@@ -14,3 +14,7 @@ reveal_env.py
 
 # Environmental Variables
 .env
+
+# Files that I used to test stuff
+check_db.py
+osmnx_test.py

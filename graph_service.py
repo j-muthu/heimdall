@@ -45,11 +45,13 @@ def load_graph_from_db():
             Edge.total_crime,
             Edge.crime_breakdown,
             Edge.geometry,
-            Edge.name
+            Edge.name,
+            Edge.is_lit,
+            Edge.highway_type
         )
         edges = session.execute(stmt).all()
 
-        for u, v, length, crime, breakdown, geom_wkt, name in edges:
+        for u, v, length, crime, breakdown, geom_wkt, name, is_lit, highway_type in edges:
             geom = None
             if geom_wkt:
                 try:
@@ -65,7 +67,9 @@ def load_graph_from_db():
                 total_crime=crime,
                 crime_breakdown=breakdown,
                 geometry=geom,
-                name=name
+                name=name,
+                is_lit=is_lit,
+                highway_type=highway_type
             )
         print(f"Loaded {len(edges)} edges.")
 
