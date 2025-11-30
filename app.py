@@ -1,6 +1,7 @@
 from flask import Flask, render_template, request, redirect, url_for, jsonify
 import requests
-from graph_service import get_graph
+import network as nx
+from graph_service import get_graph, find_nearest_node
 
 
 app = Flask(__name__)
@@ -13,6 +14,18 @@ try:
 except Exception as e:
     print(f"Graph load failed: {e}")
     G = None
+
+
+"""
+INFORMATION FOR WHOEVER DOES THE FRONT END:
+Since we use nominatim for the search of a location (see app.get('/api/search'))
+and they have a hard limit at 1 request per second, we need to make sure this is
+followed in order to not get blocked.
+
+One idea would be to always already query the location, when a user has stopped typing for a while
+or when he left the textbox. That way, we can query start and origin separately, without
+any sort of delay and without breaking the limits of the Nominatim API.
+"""
 
 
 @app.get("/")
@@ -116,32 +129,85 @@ def get_route():
     if not data or 'start' not in data or 'end' not in data:
         return jsonify({"error": "Missing start/end coordinates"}), 400
 
-    start = data['start']
-    end = data['end']
-    safety = data.get('safety', 0.0)  # default value of 0
-    exclusions = data.get('exclude', [])  # default empty list
+    if not G:
+        return jsonify({"error": "Graph not loaded"}), 500
 
-    # Logic (needs to be reworked to be proper)
-    # TODO: Dijkstra using G and 'exclusions'
+    start_lat = data['start'].get(';at')
+    start_lon = data['start'].get('lon')
+    end_lat = data['end'].get('lat')
+    end_lon = data['end'].get('lon')
 
-    path = [
-        [start['lon'], start['lat']],
-        [end['lon'], end['lat']]
-    ]
+    safety_slider = float(data.get('safety', 0.0))  # default value of 0
+    exclusions = set(data.get('exclude', []))  # default empty list
 
-    # Return GeoJSON (Contract)
-    return jsonify({
-        "type": "Feature",
-        "geometry": {
-            "type": "LineString",
-            "coordinates": path
-        },
-        "properties": {
-            "risk_score": 0,
-            "safety_settings": safety,
-            "excluded_crimes": exclusions
-        }
-    })
+    # Snaping to closest nodes.
+    try:
+        start_node = find_nearest_node(G, start_lon, start_lat)
+        end_node = find_nearest_node(G, end_lon, end_lat)
+    except Exception as e:
+        return jsonify({"error": f"Snapping failed: {str(e)}"}), 400
+
+    # Calculate cost for the path, depending on crime and crime sensitivity
+    def safety_cost(start, end, edge):
+        length = edge.get('length', 1.0)
+        crime_breakdown = edge.get('crime_breakdown', {})
+
+        relevant_crime_count = sum(
+            count for crime_type,
+            count in crime_breakdown.items() if crime_type not in exclusions
+        )
+
+        # Formula: 1 crime = 10Meters of extra distance per 10% safety
+        penalty = relevant_crime_count * safety_slider * 10
+        return length * (1 + penalty)
+
+    # Path finding using Dijkstra
+    try:
+        path_ids = nx.dijkstra_path(G, source=start_node, target=end_node, weight=safety_cost)
+
+        path_coords = []
+        total_dist = 0
+        total_risk = 0
+
+        for i in range(len(path_ids) - 1):
+            u = path_ids[i]  # this node
+            v = path_ids[i + 1]  # following node
+            edge_data = G[u][v][0]  # MultiDiGraph (key 0, i.e. ignoring any similar edges for now)
+
+            # Geometry (non straight) or straight line
+            if edge_data.get('geometry'):
+                # Edge is not straight, we use shapely
+                # Shapely coords are (x,y), i.e., (lon, lat). GeoJSON expects lon, lat.
+                path_coords.extends(list(edge_data['geometry'].coords))
+            else:
+                # Line is straight, so we need to give it a fake path geom
+                u_d = G.nodes[u]
+                v_d = G.nodes[v]
+                path_coords.append([u_d['x'], u_d['y']])
+                path_coords.append([v_d['x'], v_d['y']])
+
+            total_dist += edge_data.get('length', 0)
+            total_risk += edge_data.get('total_crime', 0)
+
+        # Return GeoJSON (Contract)
+        return jsonify({
+            "type": "Feature",
+            "geometry": {
+                "type": "LineString",
+                "coordinates": path_coords
+            },
+            "properties": {
+                "risk_score": total_risk,
+                "length_meters": round(total_dist, 2),
+                "safety_setting": safety_slider,
+                "excluded_crimes": exclusions
+            }
+        })
+
+    except nx.NetworkXNoPath:
+        return jsonify({"error": "No path found"}), 404
+    except Exception as e:
+        return jsonify({"error": f"Routing error: {str(e)}"}), 500
 
 
 # Health check for Tsuru

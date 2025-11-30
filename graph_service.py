@@ -2,6 +2,7 @@ import networkx as nx
 import shapely.wkt
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+import osmnx as ox
 from database import engine
 from models import Edge, Node
 
@@ -69,3 +70,12 @@ def load_graph_from_db():
         print(f"Loaded {len(edges)} edges.")
 
     return G
+
+
+def get_nearest_node_id(G, lon, lat):
+    """
+    Finds nearest graph node ID to a give lat/lon.
+    This uses the osmnx (Open Street Maps library) search
+    via nearest_nodes().
+    """
+    return ox.distance.nearest_nodes(G, float(lon), float(lat))
