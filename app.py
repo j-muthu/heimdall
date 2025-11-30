@@ -168,7 +168,7 @@ def get_route():
 
         path_coords = []
         total_dist = 0
-        total_risk = 0
+        filtered_risk = 0
 
         # DEBUG DATA CONTAINER
         debug_data = []
@@ -191,17 +191,28 @@ def get_route():
                 path_coords.append([v_d['x'], v_d['y']])
 
             total_dist += edge_data.get('length', 0)
-            total_risk += edge_data.get('total_crime', 0)
+
+            crime_breakdown = edge_data.get('crime_breakdown', {})
+            edge_risk = 0
+            if crime_breakdown and isinstance(crime_breakdown, dict):
+                edge_risk = sum(
+                    count for crime_type, 
+                    count in crime_breakdown.items()
+                    if crime_type not in exclusions
+                )
+            else:
+                edge_risk = edge_data.get('total_crime', 0)
+
+            filtered_risk += edge_risk
 
             # === DEBUG LOGIC === since breakdown is likely problematic at the moment
             # If we find a street with crime, grab its data so we can inspect it
-            if edge_data.get('total_crime', 0) > 0 and len(debug_data) < 3:
-                raw_breakdown = edge_data.get('crime_breakdown')
+            if edge_risk > 0 and len(debug_data) < 3:
                 debug_data.append({
                     "street_name": edge_data.get('name'),
-                    "total_crime": edge_data.get('total_crime'),
-                    "breakdown_value": raw_breakdown,
-                    "breakdown_type": str(type(raw_breakdown))  # This is the critical check
+                    "raw_total": edge_data.get('total_crime'), # Original total
+                    "filtered_total": edge_risk,               # What the algo sees
+                    "breakdown": c_breakdown
                 })
 
         # Return GeoJSON (Contract)
@@ -212,7 +223,7 @@ def get_route():
                 "coordinates": path_coords
             },
             "properties": {
-                "risk_score": total_risk,
+                "risk_score": filtered_risk,
                 "length_meters": round(total_dist, 2),
                 "safety_setting": safety_slider,
                 "excluded_crimes": list(exclusions),
