@@ -132,7 +132,7 @@ def get_route():
     if not G:
         return jsonify({"error": "Graph not loaded"}), 500
 
-    start_lat = data['start'].get(';at')
+    start_lat = data['start'].get('lat')
     start_lon = data['start'].get('lon')
     end_lat = data['end'].get('lat')
     end_lon = data['end'].get('lon')
@@ -178,7 +178,7 @@ def get_route():
             if edge_data.get('geometry'):
                 # Edge is not straight, we use shapely
                 # Shapely coords are (x,y), i.e., (lon, lat). GeoJSON expects lon, lat.
-                path_coords.extends(list(edge_data['geometry'].coords))
+                path_coords.extend(list(edge_data['geometry'].coords))
             else:
                 # Line is straight, so we need to give it a fake path geom
                 u_d = G.nodes[u]
@@ -200,7 +200,7 @@ def get_route():
                 "risk_score": total_risk,
                 "length_meters": round(total_dist, 2),
                 "safety_setting": safety_slider,
-                "excluded_crimes": exclusions
+                "excluded_crimes": list(exclusions)
             }
         })
 
