@@ -223,9 +223,7 @@ def get_route():
                 lighting_penalty = 100000
             elif lighting_mode == 'prefer':
                 # Add a moderate penalty of 5 times the road length (so shorter unlit roads are fine)
-                lighting_penalty = length * 20
-
-        print(length, is_lit, lighting_penalty)
+                lighting_penalty = length * 5
 
         # Return final weighting of the road
         return length + crime_penalty + lighting_penalty
@@ -237,9 +235,6 @@ def get_route():
         path_coords = []
         total_dist = 0
         filtered_risk = 0
-
-        # TODO: DELETE AFTER DEBUGGING!
-        segment_details = []
 
         for i in range(len(path_ids) - 1):
             u = path_ids[i]  # this node
@@ -272,17 +267,6 @@ def get_route():
                 edge_risk = edge_data.get('total_crime', 0)
             filtered_risk += edge_risk
 
-            # TODO: DELETE AFTER DEBUGGING
-            # Capture Attributes for this segment
-            segment_details.append({
-                "step": i + 1,
-                "street_name": edge_data.get('name', 'Unknown'),
-                "highway_type": edge_data.get('highway_type', 'unknown'),
-                "is_lit": edge_data.get('is_lit', False),
-                "length": round(edge_data.get('length', 0), 2),
-                "segment_risk": edge_risk
-            })
-
         # Return GeoJSON (Contract)
         return jsonify({
             "type": "Feature",
@@ -295,10 +279,7 @@ def get_route():
                 "length_meters": round(total_dist, 2),
                 "safety_setting": safety_slider,
                 "excluded_crimes": list(exclusions),
-                "lighting_preference": lighting_mode,
-
-                # TODO: DELETE AFTER DEBUGGING
-                "route_segments": segment_details
+                "lighting_preference": lighting_mode
             }
         })
 
