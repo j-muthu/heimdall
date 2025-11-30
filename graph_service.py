@@ -72,7 +72,7 @@ def load_graph_from_db():
     return G
 
 
-def get_nearest_node_id(G, lon, lat):
+def find_nearest_node(G, lon, lat):
     """
     Finds nearest graph node ID to a give lat/lon.
     This uses the osmnx (Open Street Maps library) search
