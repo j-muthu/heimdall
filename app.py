@@ -212,7 +212,8 @@ def get_route():
                 "risk_score": total_risk,
                 "length_meters": round(total_dist, 2),
                 "safety_setting": safety_slider,
-                "excluded_crimes": list(exclusions)
+                "excluded_crimes": list(exclusions),
+                "debug_info": debug_data
             }
         })
 
