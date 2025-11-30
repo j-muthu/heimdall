@@ -217,4 +217,6 @@ def get_route():
 def health_check():
     return "OK", 200
 
-# should we provide a __main__ block to enable debugging?
+
+if __name__ == "__main__":
+    app.run(debug=True, port=5000)
