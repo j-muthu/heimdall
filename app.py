@@ -154,7 +154,7 @@ def get_route():
 
         relevant_crime_count = sum(
             count for crime_type,
-            count in crime_breakdown.items() 
+            count in crime_breakdown.items()
             if crime_type not in exclusions
         )
 
@@ -169,6 +169,9 @@ def get_route():
         path_coords = []
         total_dist = 0
         total_risk = 0
+
+        # DEBUG DATA CONTAINER
+        debug_data = []
 
         for i in range(len(path_ids) - 1):
             u = path_ids[i]  # this node
@@ -198,7 +201,7 @@ def get_route():
                     "street_name": edge_data.get('name'),
                     "total_crime": edge_data.get('total_crime'),
                     "breakdown_value": raw_breakdown,
-                    "breakdown_type": str(type(raw_breakdown)) # This is the critical check
+                    "breakdown_type": str(type(raw_breakdown))  # This is the critical check
                 })
 
         # Return GeoJSON (Contract)
