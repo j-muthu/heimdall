@@ -216,3 +216,7 @@ def get_route():
 @app.route('/health')
 def health_check():
     return "OK", 200
+
+if __name__ == "__main__":
+    # threaded=True is CRITICAL for local testing with curl
+    app.run(host='0.0.0.0', port=5000, debug=True, threaded=True)
