@@ -213,6 +213,11 @@ def get_route():
         if relevant_crime_count > 0 and safety_slider > 0:
             crime_penalty = relevant_crime_count * safety_slider * 10 * road_type_scale
 
+        # For people who prefer safety (>0.5 safety), have a base penalty for every vulnerable road type!
+        if highway_type in VULNERABLE_ROADS and safety_slider > 0.5:
+            # Add 50% of the length as a penalty for any vulnerable road
+            crime_penalty = length * 0.5
+
         # CALCULATE LIGHT PENALTY:
         lighting_penalty = 0
         is_lit = edge_data.get('is_lit', False)  # Default unlit if missing
