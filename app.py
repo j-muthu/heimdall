@@ -1,6 +1,6 @@
 from flask import Flask, render_template, request, redirect, url_for, jsonify
 import requests
-import network as nx
+import networkx as nx
 from graph_service import get_graph, find_nearest_node
 
 
