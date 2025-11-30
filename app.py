@@ -227,8 +227,8 @@ def get_route():
                 # Add an insane penalty to make unlit streets practically impossible
                 lighting_penalty = 100000
             elif lighting_mode == 'prefer':
-                # Add a moderate penalty of 5 times the road length (so shorter unlit roads are fine)
-                lighting_penalty = length * 5
+                # Add a moderate penalty of 10 times the road length (so shorter unlit roads are fine)
+                lighting_penalty = length * 10
 
         # Return final weighting of the road
         return length + crime_penalty + lighting_penalty
