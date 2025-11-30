@@ -157,8 +157,8 @@ def get_route():
             count in crime_breakdown.items() if crime_type not in exclusions
         )
 
-        # Formula: 1 crime = 10Meters of extra distance per 10% safety
-        penalty = relevant_crime_count * safety_slider * 10
+        # Formula: 1 crime = doubles the perceived distance
+        penalty = relevant_crime_count * safety_slider * 100
         return length * (1 + penalty)
 
     # Path finding using Dijkstra
