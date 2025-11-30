@@ -154,7 +154,8 @@ def get_route():
 
         relevant_crime_count = sum(
             count for crime_type,
-            count in crime_breakdown.items() if crime_type not in exclusions
+            count in crime_breakdown.items() 
+            if crime_type not in exclusions
         )
 
         # Formula: 1 crime = doubles the perceived distance
@@ -188,6 +189,17 @@ def get_route():
 
             total_dist += edge_data.get('length', 0)
             total_risk += edge_data.get('total_crime', 0)
+
+            # === DEBUG LOGIC === since breakdown is likely problematic at the moment
+            # If we find a street with crime, grab its data so we can inspect it
+            if edge_data.get('total_crime', 0) > 0 and len(debug_data) < 3:
+                raw_breakdown = edge_data.get('crime_breakdown')
+                debug_data.append({
+                    "street_name": edge_data.get('name'),
+                    "total_crime": edge_data.get('total_crime'),
+                    "breakdown_value": raw_breakdown,
+                    "breakdown_type": str(type(raw_breakdown)) # This is the critical check
+                })
 
         # Return GeoJSON (Contract)
         return jsonify({
