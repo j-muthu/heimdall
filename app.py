@@ -149,18 +149,33 @@ def get_route():
 
     # Calculate cost for the path, depending on crime and crime sensitivity
     def safety_cost(start, end, edge):
-        length = edge.get('length', 1.0)
-        crime_breakdown = edge.get('crime_breakdown', {})
+        # Unwrap multigraph first, otherwise we get length 1 everywhere!
+        edge_data = edge
+        # Checking, whether we get handed the attributes, if not we need to access them first.
+        if 'length' not in edge and 0 in edge:
+            edge_data = edge[0]
 
-        relevant_crime_count = sum(
-            count for crime_type,
-            count in crime_breakdown.items()
-            if crime_type not in exclusions
-        )
+        length = edge_data.get('length', 1.0)
+        crime_breakdown = edge_data.get('crime_breakdown', {})
 
-        # Formula: 1 crime = doubles the perceived distance
-        penalty = relevant_crime_count * safety_slider * 100000
-        return length * (1 + penalty)
+        if crime_breakdown and isinstance(crime_breakdown, dict) and len(crime_breakdown) > 0:
+            relevant_crime_count = sum(
+                count for crime_type,
+                count in crime_breakdown.items()
+                if crime_type not in exclusions
+            )
+        else:
+            # 3. FALLBACK: If dict is empty/None, use the raw total!
+            # This ensures the routing algorithm SEES the risk.
+            relevant_crime_count = edge_data.get('total_crime', 0)
+
+        # 4. NUCLEAR PENALTY
+        # If there is crime, add 50km (50,000m) to the distance.
+        if relevant_crime_count > 0 and safety_slider > 0:
+            penalty = relevant_crime_count * safety_slider * 50000
+            return length + penalty
+
+        return length
 
     # Path finding using Dijkstra
     try:
@@ -169,9 +184,6 @@ def get_route():
         path_coords = []
         total_dist = 0
         filtered_risk = 0
-
-        # DEBUG DATA CONTAINER
-        debug_data = []
 
         for i in range(len(path_ids) - 1):
             u = path_ids[i]  # this node
@@ -205,16 +217,6 @@ def get_route():
 
             filtered_risk += edge_risk
 
-            # === DEBUG LOGIC === since breakdown is likely problematic at the moment
-            # If we find a street with crime, grab its data so we can inspect it
-            if edge_risk > 0 and len(debug_data) < 3:
-                debug_data.append({
-                    "street_name": edge_data.get('name'),
-                    "raw_total": edge_data.get('total_crime'),  # Original total
-                    "filtered_total": edge_risk,               # What the algo sees
-                    "breakdown": crime_breakdown
-                })
-
         # Return GeoJSON (Contract)
         return jsonify({
             "type": "Feature",
@@ -226,8 +228,7 @@ def get_route():
                 "risk_score": filtered_risk,
                 "length_meters": round(total_dist, 2),
                 "safety_setting": safety_slider,
-                "excluded_crimes": list(exclusions),
-                "debug_info": debug_data
+                "excluded_crimes": list(exclusions)
             }
         })
 
