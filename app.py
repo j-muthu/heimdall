@@ -159,7 +159,7 @@ def get_route():
         )
 
         # Formula: 1 crime = doubles the perceived distance
-        penalty = relevant_crime_count * safety_slider * 100
+        penalty = relevant_crime_count * safety_slider * 100000
         return length * (1 + penalty)
 
     # Path finding using Dijkstra
