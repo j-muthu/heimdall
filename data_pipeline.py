@@ -1,14 +1,3 @@
-# import osmnx as ox
-# import pandas as pd
-# import requests
-# import time
-# from datetime import datetime, timedelta
-# from collections import Counter
-# from shapely.geometry import LineString
-# from sqlalchemy.orm import Session
-# from sqlalchemy import delete
-# from database import engine, Base
-# from models import Edge, Node
 import osmnx as ox
 import pandas as pd
 import requests
