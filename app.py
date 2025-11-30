@@ -196,7 +196,7 @@ def get_route():
             edge_risk = 0
             if crime_breakdown and isinstance(crime_breakdown, dict):
                 edge_risk = sum(
-                    count for crime_type, 
+                    count for crime_type,
                     count in crime_breakdown.items()
                     if crime_type not in exclusions
                 )
@@ -210,9 +210,9 @@ def get_route():
             if edge_risk > 0 and len(debug_data) < 3:
                 debug_data.append({
                     "street_name": edge_data.get('name'),
-                    "raw_total": edge_data.get('total_crime'), # Original total
+                    "raw_total": edge_data.get('total_crime'),  # Original total
                     "filtered_total": edge_risk,               # What the algo sees
-                    "breakdown": c_breakdown
+                    "breakdown": crime_breakdown
                 })
 
         # Return GeoJSON (Contract)
