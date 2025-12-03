@@ -3,15 +3,16 @@
     <html>
     <head>
         <script src="https://cdn.tailwindcss.com"></script>
-        <title>
+        <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">        <title>
             {{title}}
         </title>
     </head>
 
-    <body>
-       <h1 class="text-6xl font-extrabold text-center text-oklch(25.7% 0.09 281.288)-600 mb-4">
+    <body class="page-padding">
+
+       <h1 class="text-3xl font-extrabold text-center text-oklch(25.7% 0.09 281.288)-600 mb-4">
         {{ title }}
-    </h1>
+        </h1>
         
         <p>
             {% if intro %}
