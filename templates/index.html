@@ -2,16 +2,16 @@
 
     <html>
     <head>
-        <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+        <script src="https://cdn.tailwindcss.com"></script>
         <title>
             {{title}}
         </title>
     </head>
 
     <body>
-        <h1>
-            {{h1 | safe}}
-        </h1>
+       <h1 class="text-6xl font-extrabold text-center text-oklch(25.7% 0.09 281.288)-600 mb-4">
+        {{ title }}
+    </h1>
         
         <p>
             {% if intro %}
@@ -28,6 +28,7 @@
                 <label for="start_loc">Start location:</label>
                 <input type="text" id="start_loc" name="start_loc">
                 <label for="end_loc">Destination location:</label>
+
                 <input type="text" id="end_loc" name="end_loc">
                 <!-- if there are multiple potential start and destination locations
                 based on the user's search, we say so, 
