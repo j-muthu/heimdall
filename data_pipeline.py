@@ -11,6 +11,8 @@ from sqlalchemy.orm import Session
 # Import Models, but NOT the engine from database.py
 from models import Base, Edge, Node
 
+# Populating database with nodes and edges from OSM & crime data from police.uk
+
 
 # We need to tell osmnx that 'lit' is also a relevant attribute!
 ox.settings.useful_tags_way += ["lit"]
@@ -24,13 +26,12 @@ engine = create_engine(f"sqlite:///{DB_NAME}")
 LAT, LON = 51.495, -0.183
 RADIUS = 1500
 PLACE_NAME = "South Kensington, London"
-API_LAT, API_LON = 51.495, -0.183
 
 
 def get_last_18_months():
     dates = []
     today = datetime.now()
-    start_date = today - timedelta(days=60)  # got a 2 month gap
+    start_date = today - timedelta(days=60)  # earliest data is 2 months ago
     for i in range(18):
         d = start_date - timedelta(days=30 * i)
         dates.append(d.strftime("%Y-%m"))
@@ -69,7 +70,7 @@ def run_pipeline():
     for date in months:
         print(f"Fetching {date}...")
         try:
-            url = f"https://data.police.uk/api/crimes-street/all-crime?lat={API_LAT}&lng={API_LON}&date={date}"  # noqa: E501
+            url = f"https://data.police.uk/api/crimes-street/all-crime?lat={LAT}&lng={LON}&date={date}"  # noqa: E501
             resp = requests.get(url, timeout=10)
 
             if resp.status_code == 200:

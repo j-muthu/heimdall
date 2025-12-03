@@ -6,6 +6,8 @@ import osmnx as ox
 from database import engine
 from models import Edge, Node
 
+# Creates a graph from the db
+
 
 # Global Graph variable
 GRAPH = None

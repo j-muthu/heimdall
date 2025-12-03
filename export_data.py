@@ -3,6 +3,8 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 from models import Node, Edge
 
+# This file populates seed_data.json with all the data (nodes and edges) from safewalk.db
+# Because the json is much lighter and so tsuru can handle it
 
 # This forces a connection to LOCAL SQLite for the export
 # We bypass database.py here to ensure we don't accidentally connect to prod if env vars are set

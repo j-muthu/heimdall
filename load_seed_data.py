@@ -6,6 +6,8 @@ from sqlalchemy.orm import Session
 from database import engine, Base
 from models import Node, Edge
 
+# This instructs Tsuru to take the local json and use it to populate its own postgres db
+
 
 def load_data():
     print("--- STARTING PRODUCTION SEED ---")
@@ -29,7 +31,7 @@ def load_data():
     print(f"Loaded {len(nodes_data)} nodes and {len(edges_data)} edges from file.")
 
     with Session(engine) as session:
-        # Throw out Old Data
+        # Throw out old data
         print("Wiping existing data...")
         session.execute(delete(Edge))
         session.execute(delete(Node))

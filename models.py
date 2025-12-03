@@ -3,6 +3,8 @@ from sqlalchemy.types import BigInteger, Text, String, Float, JSON
 from typing import Optional, Dict
 from database import Base
 
+# Setting up nodes & edges as relations in our db
+
 
 # Node = A specific coordinate, usually an intersection.
 class Node(Base):
