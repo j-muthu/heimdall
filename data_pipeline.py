@@ -8,6 +8,8 @@ from shapely.geometry import LineString
 from sqlalchemy import create_engine, delete
 from sqlalchemy.orm import Session
 
+from database import engine
+
 # Import Models, but NOT the engine from database.py
 from models import Base, Edge, Node
 
@@ -18,9 +20,9 @@ from models import Base, Edge, Node
 ox.settings.useful_tags_way += ["lit"]
 
 # --- FORCE LOCAL SQLITE --- might change back if josh works
-DB_NAME = "safewalk.db"
-print(f"--- FORCING LOCAL SQLITE CONNECTION: {DB_NAME} ---")
-engine = create_engine(f"sqlite:///{DB_NAME}")
+# DB_NAME = "safewalk.db"
+# print(f"--- FORCING LOCAL SQLITE CONNECTION: {DB_NAME} ---")
+# engine = create_engine(f"sqlite:///{DB_NAME}") 
 
 # ---- Configs ----
 LAT, LON = 51.495, -0.183

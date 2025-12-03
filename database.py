@@ -11,11 +11,11 @@ load_dotenv()
 print("--- CONNECTING TO PRODUCTION POSTGRES DATABASE ---")
 url = URL.create(
     drivername="postgresql+psycopg2",
-    username=os.getenv("PGUSER"),
-    password=os.getenv("PGPASSWORD"),
-    host=os.getenv("PGHOST"),
-    port=os.getenv("PGPORT"),
-    database=os.getenv("PGDATABASE"),
+    username=os.getenv("DB_USER"),
+    password=os.getenv("DB_PASSWORD"),
+    host=os.getenv("DB_HOST"),
+    port=os.getenv("DB_PORT"),
+    database=os.getenv("DB_NAME"),
     # we need this, since some street names contain ` instead of ', which ASCII can't encode
     query={"client_encoding": "utf8"}
 )
