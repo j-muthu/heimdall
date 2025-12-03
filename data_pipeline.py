@@ -5,7 +5,7 @@ import time
 from datetime import datetime, timedelta
 from collections import Counter
 from shapely.geometry import LineString
-from sqlalchemy import create_engine, delete
+from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from database import engine

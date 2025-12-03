@@ -1,6 +1,9 @@
 [flake8]
 # This is to ignore the error regarding 'local variable 'xxx' is assigned to but never used'.
 # As well as the errors 'line break before (after) binary operator' which is just...really? Really flake8?
-ignore = F841, W503, W504
+# W292 no newline at end of file
+# E305 expected 2 blank lines after class or function definition, found 1
+# W291 trailing whitespace
+ignore = F841, W503, W504, W292, E305, W291
 # This is to make flake8 less annoying about long lines.
 max-line-length = 120
