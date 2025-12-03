@@ -163,7 +163,7 @@ def get_route():
         'pedestrian'
     }
 
-    # Snaping to closest nodes.
+    # Snapping to closest nodes.
     try:
         start_node = find_nearest_node(G, start_lon, start_lat)
         end_node = find_nearest_node(G, end_lon, end_lat)
@@ -295,7 +295,7 @@ def get_route():
 
 
 # Health check for Tsuru
-# Apparently tsuru pings the website every few seconds to check whether it is alive.
+# Apparently Tsuru pings the website every few seconds to check whether it is alive.
 # To have it not ping a complicated home page, we just provide this empty health chec
 @app.route('/health')
 def health_check():
