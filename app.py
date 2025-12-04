@@ -2,10 +2,10 @@ from flask import Flask, render_template, request, redirect, url_for, jsonify
 import requests
 import networkx as nx
 from graph_service import get_graph, find_nearest_node
+import time
 
 
 app = Flask(__name__)
-
 
 # Preloading graph on startup (because SQL struggles with network)
 try:
@@ -36,15 +36,15 @@ def heimdall_home():
         start_lon = request.args.get('start_lon')
         end_lat = request.args.get('end_lat')
         end_lon = request.args.get('end_lon')
+        start_address = request.args.get('start_address')
+        end_address = request.args.get('end_address')
 
         # do your route calculation here
         # route_data = lat_lon_req(start_lat, start_lon, end_lat, end_lon)
 
         contents = {
-            "title": """({start_lat}, {start_lon}) to
-            ({end_lat}, {end_lon})""",
-            "h1": """Here's a safe route from ({start_lat}, {start_lon}) to
-            ({end_lat}, {end_lon})""",
+            "title": f"{start_address} to {end_address}",
+            "h1": f"Here's a safe route from {start_address} to {end_address}",
             "route_image": """/static/route_check.png""",  # map gen in check_db
             # change the image to render how well lit it is (glow for light)
             "form_entry": """Want to plan another route?
@@ -56,7 +56,7 @@ def heimdall_home():
         contents = {
             "title": "Heimdall",
             "h1": "Heimdall | Safe Route Planner",
-            "h2": "We'll get you from A to B, <b>safely</b>",
+            "h2": "We'll get you from A to B, safely",
             "intro": """Heimdall plans routes that avoid crime hotspots,
             giving you peace of mind on your journey.""",
             "form_entry": """Enter your start and end destination:"""
@@ -67,22 +67,56 @@ def heimdall_home():
 
 @app.post("/")
 def route_plotter():
-    start_lat = request.form.get('start_lat')
-    start_lon = request.form.get('start_lon')
-    end_lat = request.form.get('end_lat')
-    end_lon = request.form.get('end_lon')
+    start_address = request.form.get('start_loc')
+    end_address = request.form.get('end_loc')
+
+    try: 
+        resp = requests.get(
+            url_for('search_location', q=start_address, _external=True)
+        )
+        search_results = resp.json()
+        if not search_results or len(search_results) == 0:
+            return "Start location not found", 400
+
+        start_lat = float(search_results[0]['lat'])
+        start_lon = float(search_results[0]['lon'])
+    except Exception as e:
+        return f"Error looking up start location: {e}", 500
+
+    time.sleep(1)
+
+    try: 
+        resp = requests.get(
+            url_for('search_location', q=end_address, _external=True)
+        )
+        search_results = resp.json()
+        if not search_results or len(search_results) == 0:
+            return "End location not found", 400
+
+        end_lat = float(search_results[0]['lat'])
+        end_lon = float(search_results[0]['lon'])
+    except Exception as e:
+        return f"Error looking up end location: {e}", 500    
+
+    # start_lat = request.form.get('start_lat')
+    # start_lon = request.form.get('start_lon')
+    # end_lat = request.form.get('end_lat')
+    # end_lon = request.form.get('end_lon')
 
     # redirect to GET with query params
     return redirect(url_for('heimdall_home',
+                            start_address=start_address,
+                            end_address=end_address,
                             start_lat=start_lat,
                             start_lon=start_lon,
                             end_lat=end_lat,
                             end_lon=end_lon))
 
-
 # =======
 # Backend
 # =======
+
+
 @app.get('/api/search')
 def search_location():
     """
@@ -300,3 +334,6 @@ def get_route():
 @app.route('/health')
 def health_check():
     return "OK", 200
+
+if __name__ == "__main__":
+    app.run(debug=True, threaded=True)
