@@ -25,11 +25,11 @@
             </div>
 
             {% endif %}
-            {% if route_image %}
-            <img src="{{ route_image }}" alt="Your safe route">
-            <br><br>
-            {% endif%}
-
+            {% if route_image_b64 %}
+            <img src="data:image/png;base64,{{ route_image_b64 }}" alt="Your safe route">
+            <p>Distance: {{ distance }}m | Risk score: {{ risk_score }}</p>
+            {% endif %}
+            {{form_entry}}
             <form action="/" method="post" class="form-container">
                 <div class="form-intro">            
                     {{form_entry}}
@@ -45,7 +45,11 @@
                 (and if their desired location isn't on the list,
                 we tell them to be more specific with their search) -->
                 <br>
-                <label><input type="checkbox" name="lit_streets" value="lit_streets"> Stick to well-lit streets where possible</label>
+                <label><input type="radio" name="lit_streets" value="always"> Always stick to lit streets</label>
+                <br>
+                <label><input type="radio" name="lit_streets" value="prefer" checked> Prefer lit streets</label>
+                <br>
+                <label><input type="radio" name="lit_streets" value="ignore"> No street lighting preference</label>
                 <br>
                 <!-- sliding scale between speed and safety that affects weight of 
                  shortest path algorithm -->
