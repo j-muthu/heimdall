@@ -49,7 +49,7 @@ def heimdall_home():
             # change the image to render how well lit it is (glow for light)
             "form_entry": """Want to plan another route?
             Enter the latitude and longitude of
-            your next start and end destination:"""
+            your next start and end destination"""
             # add your route data to contents
         }
     else:
@@ -59,7 +59,7 @@ def heimdall_home():
             "h2": "We'll get you from A to B, safely",
             "intro": """Heimdall plans routes that avoid crime hotspots,
             giving you peace of mind on your journey.""",
-            "form_entry": """Enter your start and end destination:"""
+            "form_entry": """Enter your start and end destination"""
         }
 
     return render_template("index.html", **contents)

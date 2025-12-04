@@ -1,6 +1,6 @@
 .page-style {
     padding: 20px;
-    background-color: #f4f6f8;  
+    background-color: #DCE9F9;  
 }
 
 .h1-style {      
@@ -9,7 +9,7 @@
     font-weight: 800;      
     text-align: center;
     margin-bottom: 1rem;
-    color: oklch(62.572% 0.04194 290.019);
+    color: #0D1B2A;
     text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.1);
 }
 
@@ -19,7 +19,17 @@
     font-weight: 800;
     text-align: center;
     margin-bottom: 1rem;
-    color: oklch(35% 0.1 281.288);
+    color: #0D1B2A;
+}
+
+.intro-text {
+
+    font-size: 1.25rem;
+    font-weight: 500;    
+    color: #0D1B2A;
+    text-align: center;
+    margin: 3vh auto;
+    line-height: 1.5;
 }
 
 .form-container {
@@ -37,6 +47,16 @@
     box-sizing: border-box;
 }
 
+.form-intro {
+    padding: 10px 0;
+    color: #E0E0E0;
+    font-size: 1.1rem;
+    line-height: 1;
+    text-align: center;
+    margin: 5px 0;
+    font-weight: bold;
+}
+
 .form-container label {
     font-weight: bold;
     margin: 0.5vh
@@ -47,9 +67,10 @@
     border-radius: 5px;
     border: 1px solid #1B263B;
     background-color: #1B263B;
+    color: #FFFFFF;             /* text color white */
     width: 100%;
     box-sizing: border-box;
-    border-color: #E0E0E0
+    border-color: #E0E0E0;
 }
 
 
@@ -58,7 +79,24 @@
     outline: none;
     box-shadow: 0 0 5px rgba(255, 76, 76, 0.7);
 }
+.form-container input[type="submit"] {
+    background-color: #D64545;
+    color: #FFFFFF;
+    font-size: 0.9rem;
+    font-weight: bold;
+    padding: 8px 40px;  /* wider horizontally */
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 0.3s ease, transform 0.15s ease;
 
+    display: block;
+    margin: 10px auto; /* keeps it centered */
+}
+.form-container input[type="submit"]:hover {
+    background-color: #E05555;    
+    transform: scale(1.02);       
+}
 .slider-container {
     display: flex;
     align-items: center;       

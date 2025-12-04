@@ -19,15 +19,20 @@
         
         <p>
             {% if intro %}
+            <div class = "intro-text">
             {{intro}}
-            <br><br>
+            </div>
+
             {% endif %}
             {% if route_image %}
             <img src="{{ route_image }}" alt="Your safe route">
             <br><br>
             {% endif%}
-            {{form_entry}}
+
             <form action="/" method="post" class="form-container">
+                <div class="form-intro">            
+                    {{form_entry}}
+                </div>
                 <label for="start_loc">Start location:</label>
                 <input type="text" id="start_loc" name="start_loc">
                 <label for="end_loc">Destination location:</label>
@@ -45,7 +50,7 @@
                  shortest path algorithm -->
                 <div class="slider-container">
                     <span class="slider-label">Speed</span>
-                    <input type="range" name="slider_value" min="0" max="10" value="9" step="0.01">
+                    <input type="range" name="slider_value" min="0" max="10" value="10" step="0.01">
                     <span class="slider-label">Safety</span>
                 </div>
                 <br>
