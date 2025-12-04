@@ -1,3 +1,24 @@
 .page-padding {
     padding: 20px;
 }
+
+.h1-style {
+            
+    font-size: 2.25rem;
+    line-height: 2.5rem;
+    font-weight: 800;      
+    text-align: center;
+    margin-bottom: 1rem;
+    color: oklch(25.7% 0.09 281.288);
+    text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.h2-style {
+    
+    font-size: 1.875rem;
+    line-height: 2.25rem;
+    font-weight: 800;
+    text-align: center;
+    margin-bottom: 1rem;
+    color: oklch(35% 0.1 281.288);
+}

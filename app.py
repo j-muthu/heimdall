@@ -45,21 +45,21 @@ def heimdall_home():
             ({end_lat}, {end_lon})""",
             "h1": """Here's a safe route from ({start_lat}, {start_lon}) to
             ({end_lat}, {end_lon})""",
-            "route_image": """/static/route_check.png""", # map gen in check_db
+            "route_image": """/static/route_check.png""",  # map gen in check_db
             # change the image to render how well lit it is (glow for light)
             "form_entry": """Want to plan another route?
             Enter the latitude and longitude of
-            your new start point and destination:"""
+            your next start and end destination:"""
             # add your route data to contents
         }
     else:
         contents = {
-            "title": "Heimdall | Safe Route Planner",
-            "h1": "We'll get you from A to B, <b>safely</b>",
+            "title": "Heimdall",
+            "h1": "Heimdall | Safe Route Planner",
+            "h2": "We'll get you from A to B, <b>safely</b>",
             "intro": """Heimdall plans routes that avoid crime hotspots,
             giving you peace of mind on your journey.""",
-            "form_entry": """Enter the latitude and longitude of
-            your start point and your destination:"""
+            "form_entry": """Enter your start and end destination:"""
         }
 
     return render_template("index.html", **contents)
