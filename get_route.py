@@ -1,0 +1,189 @@
+import io
+import networkx as nx
+import base64
+import osmnx as ox
+import matplotlib
+import matplotlib.pyplot as plt
+from graph_service import find_nearest_node
+
+matplotlib.use('Agg')
+
+
+def compute_route(G, start_lat, start_lon, end_lat, end_lon, 
+                  safety_slider=0.0, exclusions=None, lighting_mode='ignore'):
+    """
+    core routing logic. returns a dict with:
+      - path_ids: list of node ids
+      - path_coords: list of [lon, lat] for geojson
+      - total_dist: meters
+      - filtered_risk: crime count along path
+      - error: string if something went wrong, else None
+    """
+    if exclusions is None:
+        exclusions = set()
+
+    # Defining Road Hierarchies
+    BUSY_ROADS = {'primary', 'primary_link', 'secondary', 'secondary_link', 'tertiary', 'tertiary_link'}
+    VULNERABLE_ROADS = {'footway', 'service', 'path', 'track', 'cycleway', 'steps', 'pedestrian'}
+
+    # snap to nearest nodes
+    try:
+        start_node = find_nearest_node(G, start_lon, start_lat)
+        end_node = find_nearest_node(G, end_lon, end_lat)
+    except Exception as e:
+        return {"error": f"Snapping failed: {str(e)}"}
+
+    # Calculate cost for the path, depending on crime and crime sensitivity
+    def safety_cost(edge):
+        # Unwrap multigraph first, otherwise we get length 1 everywhere!
+        edge_data = edge
+        # Checking, whether we get handed the attributes, if not we need to access them first.
+        if 'length' not in edge and 0 in edge:
+            edge_data = edge[0]
+
+        length = edge_data.get('length', 1.0)
+
+        # GET CRIME COUNT BASED ON FILTERS:
+        crime_breakdown = edge_data.get('crime_breakdown', {})
+        if crime_breakdown and isinstance(crime_breakdown, dict) and len(crime_breakdown) > 0:
+            relevant_crime_count = sum(
+                count for crime_type, count in crime_breakdown.items()
+                if crime_type not in exclusions
+            )
+        else:
+            # FALLBACK: If dict is empty/None, use the raw total!
+            # This ensures the routing algorithm SEES the risk.
+            relevant_crime_count = edge_data.get('total_crime', 0)
+
+        # GET CORRECT SCALE DEPENDING ON ROAD TYPE
+        highway_type = str(edge_data.get('highway_type', 'residential')).lower()
+
+        # Default scale:
+        road_type_scale = 1.0
+
+        if highway_type in BUSY_ROADS:
+            # Main Road, i.e., scale crime down
+            road_type_scale = 0.1
+        elif highway_type in VULNERABLE_ROADS:
+            # Alley, i.e., scale crime up
+            road_type_scale = 2.0
+
+        # CRIME PENALTY FORMULA: Add 10 meters per 1 crime on the path at safety = 1
+        crime_penalty = 0
+        if relevant_crime_count > 0 and safety_slider > 0:
+            crime_penalty = relevant_crime_count * safety_slider * 10 * road_type_scale
+
+        # For people who prefer safety (>0.5 safety), have a base penalty for every vulnerable road type!
+        if highway_type in VULNERABLE_ROADS and safety_slider > 0.5:
+            # Add 50% of the length as a penalty for any vulnerable road
+            crime_penalty += length * 0.5
+
+        # CALCULATE LIGHT PENALTY:
+        lighting_penalty = 0
+        is_lit = edge_data.get('is_lit', False)  # Default unlit if missing
+
+        if not is_lit:
+            if lighting_mode == 'strict':
+                # Add an insane penalty to make unlit streets practically impossible
+                lighting_penalty = 100000
+            elif lighting_mode == 'prefer':
+                # Add a moderate penalty of 10 times the road length (so shorter unlit roads are fine)
+                lighting_penalty = length * 10
+
+        # Return final weighting of the road
+        return length + crime_penalty + lighting_penalty
+
+    # run dijkstra
+    try:
+        path_ids = nx.dijkstra_path(G, source=start_node, 
+                                    target=end_node, weight=safety_cost)
+    except nx.NetworkXNoPath:
+        return {"error": "No path found"}
+    except Exception as e:
+        return {"error": f"Routing error: {str(e)}"}
+
+    # build coords and stats
+    path_coords = []
+    total_dist = 0
+    filtered_risk = 0
+
+    for i in range(len(path_ids) - 1):
+        u, v = path_ids[i], path_ids[i + 1]     # this node & following node
+        edge_data = G[u][v][0]      # MultiDiGraph (key 0, i.e. ignoring any similar edges for now)
+
+        # Geometry (non straight) or straight line
+        if edge_data.get('geometry'):
+            # Edge is not straight, we use shapely
+            # Shapely coords are (x,y), i.e., (lon, lat). GeoJSON expects lon, lat.
+            path_coords.extend(list(edge_data['geometry'].coords))
+        else:
+            # Line is straight, so we need to give it a fake path geom
+            u_d, v_d = G.nodes[u], G.nodes[v]
+            path_coords.append([u_d['x'], u_d['y']])
+            path_coords.append([v_d['x'], v_d['y']])
+
+        total_dist += edge_data.get('length', 0)
+
+        crime_breakdown = edge_data.get('crime_breakdown', {})
+        if crime_breakdown and isinstance(crime_breakdown, dict):
+            edge_risk = sum(count for crime_type, count in crime_breakdown.items() if crime_type not in exclusions)
+        else:
+            edge_risk = edge_data.get('total_crime', 0)
+        filtered_risk += edge_risk
+
+    return {
+        "path_ids": path_ids,
+        "path_coords": path_coords,
+        "total_dist": total_dist,
+        "filtered_risk": filtered_risk,
+        "error": None
+    }
+
+
+def render_route_image(G, path_ids):
+    """
+    generates a matplotlib image of the route.
+    returns base64-encoded PNG string for embedding directly in html.
+    """
+    fig, ax = ox.plot_graph(
+        G,
+        path_ids,
+        route_color="#FF4444",
+        route_linewidth=4,
+        node_size=0,
+        edge_color="#555555",
+        bgcolor="black",
+        show=False,
+        close=False
+    )
+
+    for i in range(len(path_ids) - 1):
+        u, v = path_ids[i], path_ids[i + 1]
+        edge_data = G[u][v][0]
+
+        is_lit = edge_data.get('is_lit', False)
+        color = "#44FF44" if is_lit else "#FF4444"  # green = lit, red = unlit
+
+        # get the geometry for this edge
+        if edge_data.get('geometry'):
+            # edge has a curved/complex geometry from osm
+            xs, ys = edge_data['geometry'].xy
+            ax.plot(xs, ys, color=color, linewidth=4, solid_capstyle='round')
+        else:
+            # straight line between the two nodes
+            u_node = G.nodes[u]
+            v_node = G.nodes[v]
+            ax.plot(
+                [u_node['x'], v_node['x']], 
+                [u_node['y'], v_node['y']], 
+                color=color, 
+                linewidth=4, 
+                solid_capstyle='round'
+            )
+
+    buf = io.BytesIO()
+    fig.savefig(buf, format='png', dpi=150, bbox_inches='tight', facecolor='black')
+    buf.seek(0)
+    plt.close(fig)
+
+    return base64.b64encode(buf.read()).decode('utf-8')
