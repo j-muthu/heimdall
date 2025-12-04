@@ -51,7 +51,7 @@ def heimdall_home():
     else:
         contents = {
             "title": "Heimdall",
-            "h1": "Heimdall | Safe Route Planner",
+            "h1": "Heimdall, the Safe Route Planner",
             "h2": "We'll get you from A to B, safely",
             "intro": """Heimdall plans routes that avoid crime hotspots,
             giving you peace of mind on your journey.""",
