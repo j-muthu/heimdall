@@ -27,8 +27,12 @@
             {% if route_image %}
             <img src="{{ route_image }}" alt="Your safe route">
             <br><br>
+            <div style="text-align: center">
+                <a href="{{ url_for('heimdall_home') }}" class="button">Go Back</a>
+            </div>
             {% endif%}
 
+            {% if form_entry %}
             <form action="/" method="post" class="form-container">
                 <div class="form-intro">            
                     {{form_entry}}
@@ -64,9 +68,10 @@
                 <br>
                 <label><input type="checkbox" name="crime_type" value="bicycle-theft"> Ignore bicycle thefts</label>
                 <br>
-                <input type="submit" value="Submit">
+                <input type="submit" value="Submit" class="button">
             </form>
             <br><br>
+            {%endif%}
         </p>
     </body>
 
