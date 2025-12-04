@@ -207,8 +207,10 @@ def render_route_image(G, path_ids):
     legend_elements = [
         Line2D([0], [0], color='#3b82f6', linewidth=3, label='Route'),
         Line2D([0], [0], color='#ebd534', linewidth=6, label='Lit street'),
-        Line2D([0], [0], marker='o', color='w', markerfacecolor='#ff4444', markersize=8, linestyle='None', label='Start'),
-        Line2D([0], [0], marker='o', color='w', markerfacecolor='#44ff44', markersize=8, linestyle='None', label='End'),
+        Line2D([0], [0], marker='o', color='w', markerfacecolor='#ff4444', 
+               markersize=8, linestyle='None', label='Start'),
+        Line2D([0], [0], marker='o', color='w', markerfacecolor='#44ff44', 
+               markersize=8, linestyle='None', label='End'),
     ]
     ax.legend(
         handles=legend_elements, 
