@@ -1,20 +1,19 @@
-.page-padding {
+.page-style {
     padding: 20px;
+    background-color: #f4f6f8;  
 }
 
-.h1-style {
-            
+.h1-style {      
     font-size: 2.25rem;
     line-height: 2.5rem;
     font-weight: 800;      
     text-align: center;
     margin-bottom: 1rem;
-    color: oklch(25.7% 0.09 281.288);
+    color: oklch(62.572% 0.04194 290.019);
     text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.1);
 }
 
 .h2-style {
-    
     font-size: 1.875rem;
     line-height: 2.25rem;
     font-weight: 800;
@@ -22,3 +21,74 @@
     margin-bottom: 1rem;
     color: oklch(35% 0.1 281.288);
 }
+
+.form-container {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    max-width: 800px;
+    width: 90%; 
+    margin: 5vh auto; 
+    background-color: #162A44; 
+    padding: 4vh 5vw; 
+    border-radius: 12px;
+    box-shadow: 0 6px 15px rgba(0, 0, 0, 0.35);
+    color: #E0E0E0;
+    box-sizing: border-box;
+}
+
+.form-container label {
+    font-weight: bold;
+    margin: 0.5vh
+}
+
+.form-container input[type="text"] {
+    padding: 10px;
+    border-radius: 5px;
+    border: 1px solid #1B263B;
+    background-color: #1B263B;
+    width: 100%;
+    box-sizing: border-box;
+    border-color: #E0E0E0
+}
+
+
+.form-container input[type="text"]:focus {
+    border-color: #FF4C4C; 
+    outline: none;
+    box-shadow: 0 0 5px rgba(255, 76, 76, 0.7);
+}
+
+.slider-container {
+    display: flex;
+    align-items: center;       
+    justify-content: space-between; 
+    gap: 12px;                
+    margin: 10px 0;
+    width: 90%;                    
+    max-width: 500px;            
+    margin: 10px auto;  
+}
+
+
+.slider-container input[type="range"] {
+    flex: 1;                  
+    background-color: #1B263B;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.slider-container input[type="range"]::-moz-range-track {
+    background-color: #1B263B;
+    height: 8px;
+    border-radius: 4px;
+}
+
+.slider-label {
+    font-weight: bold;      
+    color: #E0E0E0;         
+    min-width: 50px;       
+    text-align: center;      
+    font-size: 1rem;      
+}
+

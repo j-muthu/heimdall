@@ -2,13 +2,12 @@
 
     <html>
     <head>
-        <script src="https://cdn.tailwindcss.com"></script>
         <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">        <title>
             {{title}}
         </title>
     </head>
 
-    <body class="page-padding">
+    <body class="page-style">
 
         <h1 class="h1-style">
         {{ h1 }}
@@ -28,8 +27,7 @@
             <br><br>
             {% endif%}
             {{form_entry}}
-            <br><br>
-            <form action="/" method="post">
+            <form action="/" method="post" class="form-container">
                 <label for="start_loc">Start location:</label>
                 <input type="text" id="start_loc" name="start_loc">
                 <label for="end_loc">Destination location:</label>
@@ -45,10 +43,10 @@
                 <br>
                 <!-- sliding scale between speed and safety that affects weight of 
                  shortest path algorithm -->
-                <div style="display: flex; align-items: center; gap: 10px;">
-                    <span>Speed</span>
-                    <input type="range" name="slider_value" min="0" max="4" value="4">
-                    <span>Safety</span>
+                <div class="slider-container">
+                    <span class="slider-label">Speed</span>
+                    <input type="range" name="slider_value" min="0" max="10" value="9" step="0.01">
+                    <span class="slider-label">Safety</span>
                 </div>
                 <br>
                 <!-- filter for different crime types (currently just placeholder crimes -
