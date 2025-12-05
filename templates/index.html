@@ -24,10 +24,12 @@
             {{intro}}
             </div>
             {% endif %}
-            {% if route_image_b64 %}
+            {% if show_route %}
             <div class="route-display-container">
                 <div class="map-and-summary">
-                    <img src="data:image/png;base64,{{ route_image_b64 }}" alt="Your safe route">
+                    <img src="{{ url_for('route_image_endpoint', **request.args) }}" 
+                    alt="Your safe route"
+                    loading="lazy">
                 </div>
                 <div class="route-details">
                     <h3 class="h2-style">Your Route:</h3>
