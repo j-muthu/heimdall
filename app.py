@@ -102,11 +102,11 @@ def heimdall_home():
                                    title="Heimdall", h1="Routing Error",
                                    error=result["error"], form_entry="Try again:")
 
-        route_img_b64 = render_route_image(G, result["path_ids"], exclusions)
+        route_img_b64 = render_route_image(G, result["path_ids"])
 
         contents = {
             "title": f"{start_loc.title()} → {end_loc.title()}",
-            "h1": f"Safe route from {start_loc.title()} to {end_loc.title()}",
+            "h1": f"Route: {start_loc.title()} to {end_loc.title()}",
             "route_image_b64": route_img_b64,
             "distance": f"{result['total_dist']:.0f}",
             "street_names": result["street_names"],
