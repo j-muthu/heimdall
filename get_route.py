@@ -230,18 +230,6 @@ def render_route_image(G, path_ids, exclusions=None):
                     color=color, linewidth=linewidth, 
                     alpha=alpha, solid_capstyle=capstyle, zorder=zorder)
 
-    # === LAYER 0 (LOWEST): LIT STREETS FOR ALL EDGES ===
-    # zorder=0 puts this BELOW the base graph edges (which are zorder=1)
-    # using 'butt' capstyle prevents alpha stacking at shared nodes
-    for u, v, key, data in G.edges(keys=True, data=True):
-        if not data.get('is_lit', False):
-            continue
-        on_route = (u, v) in route_edges or (v, u) in route_edges
-        if on_route:
-            draw_edge(u, v, data, color="#ebd534", linewidth=10, alpha=0.4, zorder=0, capstyle='round')
-        else:
-            draw_edge(u, v, data, color="#a5a543", linewidth=3.5, alpha=0.2, zorder=0)
-
     # === LAYER 2: CRIME HEATMAP FOR ALL EDGES ===
     # discrete tiers: grey (hidden), orange (medium), red (high)
     for u, v, key, data in G.edges(keys=True, data=True):
@@ -438,7 +426,6 @@ def render_route_image(G, path_ids, exclusions=None):
 
     legend_elements = [
         Line2D([0], [0], color='#3b82f6', linewidth=3, label='Route'),
-        Line2D([0], [0], color='#ebd534', linewidth=6, alpha=0.5, label='Lit street'),
         Line2D([0], [0], color='#e67300', linewidth=4, label='Medium crime street'),
         Line2D([0], [0], color='#cc3333', linewidth=4, label='High crime street'),
         Line2D([0], [0], marker='o', color='w', markerfacecolor='#3b82f6',
