@@ -386,7 +386,6 @@ def render_route_image(G, path_ids, exclusions=None):
 
     # === LEGEND (updated to include crime gradient) ===
     from matplotlib.lines import Line2D
-    from matplotlib.patches import Patch
 
     legend_elements = [
         Line2D([0], [0], color='#3b82f6', linewidth=3, label='Route'),
