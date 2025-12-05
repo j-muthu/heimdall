@@ -1,6 +1,5 @@
 import io
 import networkx as nx
-import base64
 import numpy as np
 import osmnx as ox
 import matplotlib

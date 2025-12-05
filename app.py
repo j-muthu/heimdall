@@ -180,6 +180,7 @@ def route_image_endpoint():
     # 3. Return the send_file response from your updated function
     return render_route_image(G, result["path_ids"], exclusions)
 
+
 # api endpoint
 @app.post('/api/route')
 def get_route():
