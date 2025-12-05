@@ -149,19 +149,6 @@
     background-color: #DCE9F9;
 }
 
-.route-details {
-    flex: 1; 
-    padding: 15px;
-    border-radius: 8px;
-    background-color: #DCE9F9;
-}
-
-.route-details .h2-style {
-    text-align: left; 
-    padding-bottom: 5px;
-    margin-bottom: 15px;
-}
-
 route-display-container .map-and-summary img {
     display: block; 
     width: 90%; 
@@ -181,12 +168,5 @@ route-display-container .map-and-summary img {
         flex-direction: column;
         justify-content: flex-start;
         padding: 10px;
-    }
-
-    .map-and-summary,
-    .route-details {
-        flex: auto;
-        width: 100%;
-        margin-bottom: 15px;
     }
 }
