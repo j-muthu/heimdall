@@ -109,7 +109,6 @@ def heimdall_home():
             "h1": f"Route: {start_loc.title()} to {end_loc.title()}",
             "route_image_b64": route_img_b64,
             "distance": f"{result['total_dist']:.0f}",
-            "form_entry": "Plan another route:"
         }
     else:
         # no params - show fresh homepage

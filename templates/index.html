@@ -27,7 +27,9 @@
             {% if route_image_b64 %}
             <img src="data:image/png;base64,{{ route_image_b64 }}" alt="Your safe route">
             <p>Distance: {{ distance }}m</p>
+            <a href="{{ url_for('heimdall_home') }}" class="button">Plan New Route</a>
             {% endif %}
+            {% if form_entry %}
             <form action="/" method="post" class="form-container">
                 <div class="form-intro">            
                     {{form_entry}}
@@ -69,6 +71,7 @@
                 <br>
                 <input type="submit" value="Submit" class="button">
             </form>
+            {%endif%}
             <br><br>
     </body>
 
