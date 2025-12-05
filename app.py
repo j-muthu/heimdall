@@ -109,7 +109,9 @@ def heimdall_home():
             "h1": f"Route: {start_loc.title()} to {end_loc.title()}",
             "route_image_b64": route_img_b64,
             "distance": f"{result['total_dist']:.0f}",
-            "street_names": result["street_names"]
+            "street_names": result["street_names"],
+            "time": f"{result['total_time']:.0f}",
+
         }
     else:
         # no params - show fresh homepage
@@ -182,6 +184,7 @@ def get_route():
         "geometry": {"type": "LineString", "coordinates": result["path_coords"]},
         "properties": {
             "length_meters": round(result["total_dist"], 2),
+            "time_minutes": round(result["total_time"], 0),
             "safety_setting": safety_slider,
             "excluded_crimes": list(exclusions),
             "lighting_preference": lighting_mode,

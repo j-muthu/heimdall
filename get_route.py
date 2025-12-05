@@ -116,9 +116,9 @@ def compute_route(G, start_lat, start_lon, end_lat, end_lon,
 
         # Access and collect the street name
         current_name = edge_data.get('name')
-        if current_name and current_name != last_name:
-            unique_street_names.append(current_name)
-            last_name = current_name
+        if current_name and isinstance(current_name, str) and current_name.strip() != '' and current_name != last_name:
+                unique_street_names.append(current_name)
+                last_name = current_name
 
         # Geometry (non straight) or straight line
         if edge_data.get('geometry'):
@@ -132,6 +132,7 @@ def compute_route(G, start_lat, start_lon, end_lat, end_lon,
             path_coords.append([v_d['x'], v_d['y']])
 
         total_dist += edge_data.get('length', 0)
+        total_time = (total_dist/1.68)/60
 
         crime_breakdown = edge_data.get('crime_breakdown', {})
         if crime_breakdown and isinstance(crime_breakdown, dict):
@@ -146,6 +147,7 @@ def compute_route(G, start_lat, start_lon, end_lat, end_lon,
         "total_dist": total_dist,
         "filtered_risk": filtered_risk,
         "street_names": unique_street_names,
+        "total_time": total_time,
         "error": None
 
     }
