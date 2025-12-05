@@ -32,6 +32,7 @@
                 </div>
                 <div class="route-details">
                     <h3 class="h2-style">Your Route:</h3>
+                        <br>
                         <ol class="list-style">
                             {% for name in street_names %}
                                 {% if loop.first %}
@@ -44,7 +45,7 @@
                 </div>
             </div>
             <a href="{{ url_for('heimdall_home') }}" class="button">Plan New Route</a>
-            
+
             {% endif %}
 
             {% if form_entry %}

@@ -147,7 +147,6 @@
     padding: 15px;
     border-radius: 8px;
     background-color: #DCE9F9;
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
 }
 
 .route-details {
@@ -155,7 +154,12 @@
     padding: 15px;
     border-radius: 8px;
     background-color: #DCE9F9;
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05);
+}
+
+.route-details .h2-style {
+    text-align: left; 
+    padding-bottom: 5px;
+    margin-bottom: 15px;
 }
 
 route-display-container .map-and-summary img {
@@ -164,6 +168,11 @@ route-display-container .map-and-summary img {
     margin-left: auto;
     margin-right: auto;
     height: auto;
+}
+
+.list-style li {
+    margin-bottom: 10px; 
+    line-height: 1.4;
 }
 
 /* For smaller screens, stack the map and route details vertically */
