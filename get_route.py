@@ -34,7 +34,7 @@ def compute_route(G, start_lat, start_lon, end_lat, end_lon,
         return {"error": f"Snapping failed: {str(e)}"}
 
     # Calculate cost for the path, depending on crime and crime sensitivity
-    def safety_cost(edge):
+    def safety_cost(u, v, edge):
         # Unwrap multigraph first, otherwise we get length 1 everywhere!
         edge_data = edge
         # Checking, whether we get handed the attributes, if not we need to access them first.
@@ -147,28 +147,43 @@ def render_route_image(G, path_ids):
     """
     fig, ax = ox.plot_graph(
         G,
-        path_ids,
-        route_color="#FF4444",
-        route_linewidth=4,
         node_size=0,
-        edge_color="#555555",
+        edge_color="#333333",
         bgcolor="black",
         show=False,
         close=False
     )
 
+    # draw yellow underlay on lit edges (wider than blue so it peeks out)
     for i in range(len(path_ids) - 1):
         u, v = path_ids[i], path_ids[i + 1]
         edge_data = G[u][v][0]
 
         is_lit = edge_data.get('is_lit', False)
-        color = "#44FF44" if is_lit else "#FF4444"  # green = lit, red = unlit
+        if not is_lit:
+            continue
+
+        if edge_data.get('geometry'):
+            xs, ys = edge_data['geometry'].xy
+            ax.plot(xs, ys, color="#ebd534", linewidth=8, solid_capstyle='round')
+        else:
+            u_node, v_node = G.nodes[u], G.nodes[v]
+            ax.plot(
+                [u_node['x'], v_node['x']], 
+                [u_node['y'], v_node['y']], 
+                color="#ebd534", linewidth=8, solid_capstyle='round'
+            )
+
+    # draw the entire route in blue on top
+    for i in range(len(path_ids) - 1):
+        u, v = path_ids[i], path_ids[i + 1]
+        edge_data = G[u][v][0]
 
         # get the geometry for this edge
         if edge_data.get('geometry'):
             # edge has a curved/complex geometry from osm
             xs, ys = edge_data['geometry'].xy
-            ax.plot(xs, ys, color=color, linewidth=4, solid_capstyle='round')
+            ax.plot(xs, ys, color="#3b82f6", linewidth=4, solid_capstyle='round')
         else:
             # straight line between the two nodes
             u_node = G.nodes[u]
@@ -176,10 +191,35 @@ def render_route_image(G, path_ids):
             ax.plot(
                 [u_node['x'], v_node['x']], 
                 [u_node['y'], v_node['y']], 
-                color=color, 
+                color="#3b82f6", 
                 linewidth=4, 
                 solid_capstyle='round'
             )
+
+    # draw start and end markers
+    start_node = G.nodes[path_ids[0]]
+    end_node = G.nodes[path_ids[-1]]
+    ax.scatter(start_node['x'], start_node['y'], c='#ff4444', s=100, zorder=5, label='Start')
+    ax.scatter(end_node['x'], end_node['y'], c='#44ff44', s=100, zorder=5, label='End')
+
+    # add legend
+    from matplotlib.lines import Line2D
+    legend_elements = [
+        Line2D([0], [0], color='#3b82f6', linewidth=3, label='Route'),
+        Line2D([0], [0], color='#ebd534', linewidth=6, label='Lit street'),
+        Line2D([0], [0], marker='o', color='w', markerfacecolor='#ff4444', 
+               markersize=8, linestyle='None', label='Start'),
+        Line2D([0], [0], marker='o', color='w', markerfacecolor='#44ff44', 
+               markersize=8, linestyle='None', label='End'),
+    ]
+    ax.legend(
+        handles=legend_elements, 
+        loc='upper right',
+        facecolor='#222222',
+        edgecolor='white',
+        labelcolor='white',
+        fontsize=8
+    )
 
     buf = io.BytesIO()
     fig.savefig(buf, format='png', dpi=150, bbox_inches='tight', facecolor='black')

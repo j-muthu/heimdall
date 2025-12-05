@@ -105,11 +105,10 @@ def heimdall_home():
         route_img_b64 = render_route_image(G, result["path_ids"])
 
         contents = {
-            "title": f"{start_loc} → {end_loc}",
-            "h1": f"Route: {start_loc} to {end_loc}",
+            "title": f"{start_loc.title()} → {end_loc.title()}",
+            "h1": f"Route: {start_loc.title()} to {end_loc.title()}",
             "route_image_b64": route_img_b64,
             "distance": f"{result['total_dist']:.0f}",
-            "risk_score": result['filtered_risk'],
             "form_entry": "Plan another route:"
         }
     else:
@@ -182,7 +181,6 @@ def get_route():
         "type": "Feature",
         "geometry": {"type": "LineString", "coordinates": result["path_coords"]},
         "properties": {
-            "risk_score": result["filtered_risk"],
             "length_meters": round(result["total_dist"], 2),
             "safety_setting": safety_slider,
             "excluded_crimes": list(exclusions),

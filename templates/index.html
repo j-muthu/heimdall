@@ -27,9 +27,8 @@
             {% endif %}
             {% if route_image_b64 %}
             <img src="data:image/png;base64,{{ route_image_b64 }}" alt="Your safe route">
-            <p>Distance: {{ distance }}m | Risk score: {{ risk_score }}</p>
+            <p>Distance: {{ distance }}m</p>
             {% endif %}
-            {{form_entry}}
             <form action="/" method="post" class="form-container">
                 <div class="form-intro">            
                     {{form_entry}}
@@ -45,7 +44,7 @@
                 (and if their desired location isn't on the list,
                 we tell them to be more specific with their search) -->
                 <br>
-                <label><input type="radio" name="lit_streets" value="always"> Always stick to lit streets</label>
+                <label><input type="radio" name="lit_streets" value="strict"> Always stick to lit streets</label>
                 <br>
                 <label><input type="radio" name="lit_streets" value="prefer" checked> Prefer lit streets</label>
                 <br>
