@@ -116,9 +116,10 @@ def compute_route(G, start_lat, start_lon, end_lat, end_lon,
 
         # Access and collect the street name
         current_name = edge_data.get('name')
-        if current_name and isinstance(current_name, str) and current_name.strip() != '' and current_name.lower() != 'unknown' and current_name != last_name:
-            unique_street_names.append(current_name)
-            last_name = current_name
+        if isinstance(current_name, str) and current_name.strip():
+            if current_name.lower() != 'unknown' and current_name != last_name:
+                unique_street_names.append(current_name)
+                last_name = current_name
 
         # Geometry (non straight) or straight line
         if edge_data.get('geometry'):
