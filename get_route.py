@@ -182,7 +182,8 @@ def render_route_image(G, path_ids, exclusions=None):
         route_edges.add((v, u))  # handle both directions
 
     # === FIRST PASS: COMPUTE CRIME COUNTS FOR ALL EDGES, FIND PERCENTILES ===
-    edge_crimes = {}
+    edge_data_list = []  # store everything we need for drawing
+    all_crimes = []
     for u, v, key, data in G.edges(keys=True, data=True):
         crime_breakdown = data.get('crime_breakdown', {})
         if crime_breakdown and isinstance(crime_breakdown, dict):
@@ -192,12 +193,20 @@ def render_route_image(G, path_ids, exclusions=None):
             )
         else:
             crime_count = data.get('total_crime', 0)
-        edge_crimes[(u, v, key)] = crime_count
 
-    all_crimes = list(edge_crimes.values())
+        all_crimes.append(crime_count)
+
+        edge_data_list.append({
+            'u': u,
+            'v': v,
+            'crime_count': crime_count,
+            'geometry': data.get('geometry'),
+            'on_route': (u, v) in route_edges  # already added both directions to set
+        })
+
     # thresholds for the three tiers
-    threshold_medium = np.percentile(all_crimes, 50)  # above this = orange
-    threshold_high = np.percentile(all_crimes, 80)    # above this = red
+    threshold_medium = np.percentile(all_crimes, 80)  # above this = orange
+    threshold_high = np.percentile(all_crimes, 95)    # above this = red
 
     # === COLOR MAPPING: GREY (safe) -> ORANGE (medium) -> RED (high) ===
     COLOR_GREY = "#333333"    # same as base graph, effectively invisible
@@ -231,22 +240,28 @@ def render_route_image(G, path_ids, exclusions=None):
                     alpha=alpha, solid_capstyle=capstyle, zorder=zorder)
 
     # === LAYER 2: CRIME HEATMAP FOR ALL EDGES ===
-    # discrete tiers: grey (hidden), orange (medium), red (high)
-    for u, v, key, data in G.edges(keys=True, data=True):
-        crime_count = edge_crimes.get((u, v, key), 0)
-        color, should_draw = get_crime_tier(crime_count)
-
-        # skip low-crime edges (they stay the default grey)
+    for edge in edge_data_list:
+        color, should_draw = get_crime_tier(edge['crime_count'])
+        
         if not should_draw:
             continue
-
-        on_route = (u, v) in route_edges or (v, u) in route_edges
-
-        if on_route:
-            draw_edge(u, v, data, color=color, linewidth=6, alpha=0.9, zorder=2)
+        
+        # draw using stored data
+        if edge['geometry']:
+            xs, ys = edge['geometry'].xy
+            if edge['on_route']:
+                ax.plot(xs, ys, color=color, linewidth=6, alpha=0.9, zorder=2)
+            else:
+                ax.plot(xs, ys, color=color, linewidth=2, alpha=0.5, zorder=2)
         else:
-            draw_edge(u, v, data, color=color, linewidth=2, alpha=0.5, zorder=2)
-
+            u_node, v_node = G.nodes[edge['u']], G.nodes[edge['v']]
+            if edge['on_route']:
+                ax.plot([u_node['x'], v_node['x']], [u_node['y'], v_node['y']],
+                        color=color, linewidth=6, alpha=0.9, zorder=2)
+            else:
+                ax.plot([u_node['x'], v_node['x']], [u_node['y'], v_node['y']],
+                        color=color, linewidth=2, alpha=0.5, zorder=2)
+            
     # === LAYER 3: BLUE ROUTE LINE (thinner, on top) ===
     for i in range(len(path_ids) - 1):
         u, v = path_ids[i], path_ids[i + 1]
