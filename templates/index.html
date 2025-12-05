@@ -27,8 +27,6 @@
             <div class="route-display-container">
                 <div class="map-and-summary">
                     <img src="data:image/png;base64,{{ route_image_b64 }}" alt="Your safe route">
-                    <p>Distance: {{ distance }}m</p>
-                    <p>Approximate walking time: {{time}} minutes</p>
                 </div>
                 <div class="route-details">
                     <h3 class="h2-style">Your Route:</h3>
@@ -42,6 +40,8 @@
                                 {% endif %}
                             {% endfor %}
                         </ol>
+                        <p>Distance: {{ distance }}m</p>
+                        <p>Approximate walking time: {{time}} minutes</p>
                 </div>
             </div>
             <a href="{{ url_for('heimdall_home') }}" class="button">Plan New Route</a>
