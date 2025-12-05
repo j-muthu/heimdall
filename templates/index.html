@@ -25,23 +25,27 @@
 
             {% endif %}
             {% if route_image_b64 %}
-            <img src="data:image/png;base64,{{ route_image_b64 }}" alt="Your safe route">
-            <p>Distance: {{ distance }}m</p>
-            <br>
-            <p>Approximate walking time: {{time}} minutes</p>
-            {% if street_names %}
-            <h3 class="h2-style" style="margin-top: 20px;">Streets on Your Route:</h3>
+            <div class="route-display-container">
+                <div class="map-and-summary">
+                    <img src="data:image/png;base64,{{ route_image_b64 }}" alt="Your safe route">
+                    <p>Distance: {{ distance }}m</p>
+                    <p>Approximate walking time: {{time}} minutes</p>
+                </div>
+                <div class="route-details">
+                    <h3 class="h2-style">Your Route:</h3>
+                        <ol class="list-style">
+                            {% for name in street_names %}
+                                {% if loop.first %}
+                                <li>Start on {{ name }}</li>
+                                {% else %}
+                                <li>Turn onto {{ name }}</li>
+                            {% endfor %}
+                        </ol>
+                </div>
+ 
+                {% endif %}
+            </div>
             
-            <ol class="list-style">
-                {% for name in street_names %}
-                    {% if loop.first %}
-                    <li>Start on **{{ name }}**</li>
-                    {% else %}
-                    <li>**Turn onto** {{ name }}</li>
-                    {% endif %}
-                {% endfor %}
-            </ol>
-            {% endif %}
             <a href="{{ url_for('heimdall_home') }}" class="button">Plan New Route</a>
             {% endif %}
             {% if form_entry %}

@@ -134,3 +134,44 @@
     text-align: center;
     font-size: 1rem;
 }
+
+.route-display-container {
+    display: flex;
+    gap: 20px;
+    justify-content: center;
+    padding: 20px 0;
+}
+
+.map-and-summary {
+    flex: 2; 
+    padding: 15px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    background-color: #f9f9f9;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+.route-details {
+    flex: 1; 
+    padding: 15px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    background-color: #ffffff;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05);
+}
+
+/* For smaller screens, stack the map and route details vertically */
+@media (max-width: 768px) {
+    .route-display-container {
+        flex-direction: column;
+        justify-content: flex-start;
+        padding: 10px;
+    }
+
+    .map-and-summary,
+    .route-details {
+        flex: auto;
+        width: 100%;
+        margin-bottom: 15px;
+    }
+}
