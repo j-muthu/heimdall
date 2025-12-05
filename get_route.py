@@ -242,10 +242,10 @@ def render_route_image(G, path_ids, exclusions=None):
     # === LAYER 2: CRIME HEATMAP FOR ALL EDGES ===
     for edge in edge_data_list:
         color, should_draw = get_crime_tier(edge['crime_count'])
-        
+
         if not should_draw:
             continue
-        
+
         # draw using stored data
         if edge['geometry']:
             xs, ys = edge['geometry'].xy
@@ -261,7 +261,7 @@ def render_route_image(G, path_ids, exclusions=None):
             else:
                 ax.plot([u_node['x'], v_node['x']], [u_node['y'], v_node['y']],
                         color=color, linewidth=2, alpha=0.5, zorder=2)
-            
+
     # === LAYER 3: BLUE ROUTE LINE (thinner, on top) ===
     for i in range(len(path_ids) - 1):
         u, v = path_ids[i], path_ids[i + 1]
