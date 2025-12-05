@@ -27,6 +27,15 @@
             {% if route_image_b64 %}
             <img src="data:image/png;base64,{{ route_image_b64 }}" alt="Your safe route">
             <p>Distance: {{ distance }}m</p>
+            {% if street_names %}
+            <h3 class="h2-style" style="margin-top: 20px;">Streets on Your Route:</h3>
+            
+            <ol class="list-style">
+                {% for name in street_names %}
+                <li>{{ name }}</li>
+                {% endfor %}
+            </ol>
+            {% endif %}
             <a href="{{ url_for('heimdall_home') }}" class="button">Plan New Route</a>
             {% endif %}
             {% if form_entry %}

@@ -107,9 +107,18 @@ def compute_route(G, start_lat, start_lon, end_lat, end_lon,
     total_dist = 0
     filtered_risk = 0
 
+    unique_street_names = []
+    last_name = None
+
     for i in range(len(path_ids) - 1):
         u, v = path_ids[i], path_ids[i + 1]     # this node & following node
         edge_data = G[u][v][0]      # MultiDiGraph (key 0, i.e. ignoring any similar edges for now)
+
+        # Access and collect the street name
+        current_name = edge_data.get('name')
+        if current_name and current_name != last_name:
+            unique_street_names.append(current_name)
+            last_name = current_name
 
         # Geometry (non straight) or straight line
         if edge_data.get('geometry'):
@@ -136,7 +145,9 @@ def compute_route(G, start_lat, start_lon, end_lat, end_lon,
         "path_coords": path_coords,
         "total_dist": total_dist,
         "filtered_risk": filtered_risk,
+        "street_names": unique_street_names,
         "error": None
+
     }
 
 
