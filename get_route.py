@@ -169,7 +169,7 @@ def render_route_image(G, path_ids, exclusions=None):
     # === FIRST PASS: COMPUTE CRIME COUNTS ===
     all_crimes = []
     edge_info = []
-    
+
     for u, v, key, data in G.edges(keys=True, data=True):
         crime_breakdown = data.get('crime_breakdown', {})
         if crime_breakdown and isinstance(crime_breakdown, dict):

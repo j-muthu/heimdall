@@ -4,6 +4,7 @@
 # W292 no newline at end of file
 # E305 expected 2 blank lines after class or function definition, found 1
 # W291 trailing whitespace
-ignore = F841, W503, W504, W292, E305, W291
+# W293 blank line contains whitespace
+ignore = F841, W503, W504, W292, E305, W291, W293
 # This is to make flake8 less annoying about long lines.
 max-line-length = 120
