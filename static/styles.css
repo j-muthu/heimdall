@@ -157,7 +157,7 @@
 
 .route-display-container .map-and-summary img {
     display: block; 
-    width: 90%; 
+    width: 60%;
     margin-left: auto;
     margin-right: auto;
     height: auto;
@@ -166,6 +166,13 @@
 .list-style li {
     margin-bottom: 10px; 
     line-height: 1.4;
+}
+
+
+.route-display-container + .button {
+display: block;
+margin: 20px auto;
+width: fit-content;
 }
 
 /* mobile overrides */
