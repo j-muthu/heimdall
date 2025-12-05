@@ -239,4 +239,12 @@ width: fit-content;
         justify-content: flex-start;
         padding: 10px;
     }
+
+    .route-display-container .map-and-summary img {
+    display: block; 
+    width: 90%;
+    margin-left: auto;
+    margin-right: auto;
+    height: auto;
+    }
 }
