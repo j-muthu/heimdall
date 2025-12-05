@@ -156,8 +156,9 @@ def compute_route(G, start_lat, start_lon, end_lat, end_lon,
 
 def render_route_image(G, path_ids):
     """
-    generates a matplotlib image of the route.
-    returns base64-encoded PNG string for embedding directly in html.
+    generates a matplotlib image of the route with turn-by-turn callouts.
+    only shows callouts for streets where the user walks >= 50 metres.
+    returns base64-encoded PNG string.
     """
     fig, ax = ox.plot_graph(
         G,
@@ -168,66 +169,178 @@ def render_route_image(G, path_ids):
         close=False
     )
 
-    # draw yellow underlay on lit edges (wider than blue so it peeks out)
+    # === COLLECT TURN POINTS (only for streets >= 50m) ===
+    # 
+    # the challenge: we want to place a callout at the START of a street,
+    # but we only know the street's total length once we've FINISHED it.
+    # so we track the current street as we go, and only commit the callout
+    # when we transition to a different street (and the old one was long enough).
+    
+    turns = []
+    cumulative_dist = 0
+    
+    # tracks the street we're currently walking on (None if unnamed)
+    current_street = None
+
     for i in range(len(path_ids) - 1):
         u, v = path_ids[i], path_ids[i + 1]
         edge_data = G[u][v][0]
 
-        is_lit = edge_data.get('is_lit', False)
-        if not is_lit:
-            continue
+        # normalize street name (osmnx sometimes returns lists)
+        street_name = edge_data.get('name')
+        if isinstance(street_name, list):
+            street_name = street_name[0] if street_name else None
+        if not street_name or (isinstance(street_name, str) and street_name.lower() == 'unknown'):
+            street_name = None  # treat as unnamed
 
+        edge_length = edge_data.get('length', 0)
+        
+        # what street are we currently tracking?
+        current_name = current_street['name'] if current_street else None
+
+        # did the street change?
+        if street_name != current_name:
+            # FINALIZE the previous street: check if it qualifies for a callout
+            if current_street and current_street['length_on_street'] >= 50:
+                if current_street['dist_at_turn'] == 0:
+                    label = f"Start on {current_street['name']}"
+                else:
+                    label = f"After {current_street['dist_at_turn']:.0f}m, turn onto \n{current_street['name']}"
+                turns.append({
+                    'x': current_street['turn_x'],
+                    'y': current_street['turn_y'],
+                    'label': label
+                })
+
+            # START tracking the new street (only if it has a name)
+            if street_name:
+                node_data = G.nodes[u]
+                current_street = {
+                    'name': street_name,
+                    'turn_x': node_data['x'],
+                    'turn_y': node_data['y'],
+                    'dist_at_turn': cumulative_dist,
+                    'length_on_street': edge_length
+                }
+            else:
+                # unnamed road, stop tracking
+                current_street = None
+        else:
+            # same street (or both unnamed), just accumulate distance
+            if current_street:
+                current_street['length_on_street'] += edge_length
+
+        cumulative_dist += edge_length
+
+    # don't forget the FINAL street (loop ends before we can finalize it)
+    if current_street and current_street['length_on_street'] >= 50:
+        if current_street['dist_at_turn'] == 0:
+            label = f"Start on {current_street['name']}"
+        else:
+            label = f"After {current_street['dist_at_turn']:.0f}m:\n{current_street['name']}"
+        turns.append({
+            'x': current_street['turn_x'],
+            'y': current_street['turn_y'],
+            'label': label
+        })
+
+    # === DRAW LIT STREET UNDERLAY (yellow, wider) ===
+    for i in range(len(path_ids) - 1):
+        u, v = path_ids[i], path_ids[i + 1]
+        edge_data = G[u][v][0]
+        if not edge_data.get('is_lit', False):
+            continue
         if edge_data.get('geometry'):
             xs, ys = edge_data['geometry'].xy
             ax.plot(xs, ys, color="#ebd534", linewidth=8, solid_capstyle='round')
         else:
             u_node, v_node = G.nodes[u], G.nodes[v]
-            ax.plot(
-                [u_node['x'], v_node['x']], 
-                [u_node['y'], v_node['y']], 
-                color="#ebd534", linewidth=8, solid_capstyle='round'
-            )
+            ax.plot([u_node['x'], v_node['x']], [u_node['y'], v_node['y']],
+                    color="#ebd534", linewidth=8, solid_capstyle='round')
 
-    # draw the entire route in blue on top
+    # === DRAW MAIN ROUTE (blue) ===
     for i in range(len(path_ids) - 1):
         u, v = path_ids[i], path_ids[i + 1]
         edge_data = G[u][v][0]
-
-        # get the geometry for this edge
         if edge_data.get('geometry'):
-            # edge has a curved/complex geometry from osm
             xs, ys = edge_data['geometry'].xy
             ax.plot(xs, ys, color="#3b82f6", linewidth=4, solid_capstyle='round')
         else:
-            # straight line between the two nodes
-            u_node = G.nodes[u]
-            v_node = G.nodes[v]
-            ax.plot(
-                [u_node['x'], v_node['x']], 
-                [u_node['y'], v_node['y']], 
-                color="#3b82f6", 
-                linewidth=4, 
-                solid_capstyle='round'
-            )
+            u_node, v_node = G.nodes[u], G.nodes[v]
+            ax.plot([u_node['x'], v_node['x']], [u_node['y'], v_node['y']],
+                    color="#3b82f6", linewidth=4, solid_capstyle='round')
 
-    # draw start and end markers
+    # === START AND END MARKERS ===
     start_node = G.nodes[path_ids[0]]
     end_node = G.nodes[path_ids[-1]]
-    ax.scatter(start_node['x'], start_node['y'], c='#ff4444', s=100, zorder=5, label='Start')
-    ax.scatter(end_node['x'], end_node['y'], c='#44ff44', s=100, zorder=5, label='End')
+    ax.scatter(start_node['x'], start_node['y'], c='#ff4444', s=100, zorder=5)
+    ax.scatter(end_node['x'], end_node['y'], c='#44ff44', s=100, zorder=5)
 
-    # add legend
+    # === ADD TURN CALLOUTS ===
+    for idx, turn in enumerate(turns):
+        # alternate left/right only
+        side = 1 if idx % 2 == 0 else -1
+        offset_x = side * 80
+        offset_y = 0
+
+        ax.annotate(
+            turn['label'],
+            xy=(turn['x'], turn['y']),
+            xytext=(offset_x, offset_y),
+            textcoords='offset points',
+            fontsize=7,
+            color='white',
+            ha='center',
+            va='center',
+            bbox=dict(
+                boxstyle='round,pad=0.4',
+                facecolor='#162A44',
+                edgecolor='#3b82f6',
+                linewidth=1.5
+            ),
+            arrowprops=dict(
+                arrowstyle='->',
+                color='#3b82f6'
+            ),
+            zorder=10
+        )
+
+    # === "ARRIVE" CALLOUT AT DESTINATION ===
+    ax.annotate(
+        f"Arrive\n({cumulative_dist:.0f}m total)",
+        xy=(end_node['x'], end_node['y']),
+        xytext=(0, -60),
+        textcoords='offset points',
+        fontsize=7,
+        color='white',
+        ha='center',
+        va='center',
+        bbox=dict(
+            boxstyle='round,pad=0.4',
+            facecolor='#2d5a27',
+            edgecolor='#44ff44',
+            linewidth=1.5
+        ),
+        arrowprops=dict(
+            arrowstyle='->',
+            color='#44ff44',
+            connectionstyle='arc3,rad=0'
+        ),
+        zorder=10
+    )
+
+    # === LEGEND ===
     from matplotlib.lines import Line2D
     legend_elements = [
         Line2D([0], [0], color='#3b82f6', linewidth=3, label='Route'),
         Line2D([0], [0], color='#ebd534', linewidth=6, label='Lit street'),
-        Line2D([0], [0], marker='o', color='w', markerfacecolor='#ff4444', 
+        Line2D([0], [0], marker='o', color='w', markerfacecolor='#ff4444',
                markersize=8, linestyle='None', label='Start'),
-        Line2D([0], [0], marker='o', color='w', markerfacecolor='#44ff44', 
+        Line2D([0], [0], marker='o', color='w', markerfacecolor='#44ff44',
                markersize=8, linestyle='None', label='End'),
     ]
     ax.legend(
-        handles=legend_elements, 
+        handles=legend_elements,
         loc='upper right',
         facecolor='#222222',
         edgecolor='white',
@@ -235,6 +348,7 @@ def render_route_image(G, path_ids):
         fontsize=8
     )
 
+    # === EXPORT ===
     buf = io.BytesIO()
     fig.savefig(buf, format='png', dpi=150, bbox_inches='tight', facecolor='black')
     buf.seek(0)
