@@ -59,6 +59,7 @@
 
 .form-container label {
     font-weight: bold;
+    font-size: 1rem;
     margin: 0.5vh
 }
 
@@ -67,10 +68,13 @@
     border-radius: 5px;
     border: 1px solid #1B263B;
     background-color: #1B263B;
-    color: #FFFFFF;             /* text color white */
     width: 100%;
     box-sizing: border-box;
     border-color: #E0E0E0;
+
+    color: #FFFFFF;
+    font-size: 1rem;
+    font-weight: bold;
 }
 
 
@@ -79,38 +83,39 @@
     outline: none;
     box-shadow: 0 0 5px rgba(255, 76, 76, 0.7);
 }
-.form-container input[type="submit"] {
+.button {
     background-color: #D64545;
     color: #FFFFFF;
     font-size: 0.9rem;
     font-weight: bold;
-    padding: 8px 40px;  /* wider horizontally */
+    padding: 8px 40px;
     border: none;
     border-radius: 6px;
     cursor: pointer;
     transition: background-color 0.3s ease, transform 0.15s ease;
 
-    display: block;
-    margin: 10px auto; /* keeps it centered */
-}
-.form-container input[type="submit"]:hover {
-    background-color: #E05555;    
-    transform: scale(1.02);       
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    margin: 10px auto;
+    text-align: center;
+    text-decoration: none;
+    min-width: 90px;
 }
 .slider-container {
     display: flex;
-    align-items: center;       
-    justify-content: space-between; 
-    gap: 12px;                
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
     margin: 10px 0;
-    width: 90%;                    
-    max-width: 500px;            
-    margin: 10px auto;  
+    width: 90%;
+    max-width: 500px;
+    margin: 10px auto;
 }
 
 
 .slider-container input[type="range"] {
-    flex: 1;                  
+    flex: 1;
     background-color: #1B263B;
     border-radius: 4px;
     cursor: pointer;
@@ -123,10 +128,9 @@
 }
 
 .slider-label {
-    font-weight: bold;      
-    color: #E0E0E0;         
-    min-width: 50px;       
-    text-align: center;      
-    font-size: 1rem;      
+    font-weight: bold;
+    color: #E0E0E0;
+    min-width: 50px;
+    text-align: center;
+    font-size: 1rem;
 }
-
