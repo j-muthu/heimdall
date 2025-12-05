@@ -186,6 +186,7 @@ def render_route_image(G, path_ids, exclusions=None):
     all_crimes = []
     for u, v, key, data in G.edges(keys=True, data=True):
         crime_breakdown = data.get('crime_breakdown', {})
+        is_lit = data.get('is_lit', False)
         if crime_breakdown and isinstance(crime_breakdown, dict):
             crime_count = sum(
                 count for crime_type, count in crime_breakdown.items()
@@ -199,14 +200,15 @@ def render_route_image(G, path_ids, exclusions=None):
         edge_data_list.append({
             'u': u,
             'v': v,
+            'is_lit': is_lit,
             'crime_count': crime_count,
             'geometry': data.get('geometry'),
             'on_route': (u, v) in route_edges  # already added both directions to set
         })
 
     # thresholds for the three tiers
-    threshold_medium = np.percentile(all_crimes, 80)  # above this = orange
-    threshold_high = np.percentile(all_crimes, 95)    # above this = red
+    threshold_medium = np.percentile(all_crimes, 90)  # above this = orange
+    threshold_high = np.percentile(all_crimes, 97.5)    # above this = red
 
     # === COLOR MAPPING: GREY (safe) -> ORANGE (medium) -> RED (high) ===
     COLOR_GREY = "#333333"    # same as base graph, effectively invisible
@@ -239,6 +241,31 @@ def render_route_image(G, path_ids, exclusions=None):
                     color=color, linewidth=linewidth, 
                     alpha=alpha, solid_capstyle=capstyle, zorder=zorder)
 
+    # === LAYER 0: LIT STREETS ===
+    # iterating edge_data_list (python list), NOT G.edges() (graph traversal)
+    for edge in edge_data_list:
+        if not edge['is_lit']:
+            continue
+
+        if edge['geometry']:
+            xs, ys = edge['geometry'].xy
+            if edge['on_route']:
+                ax.plot(xs, ys, color="#ebd534", linewidth=10, alpha=0.4, 
+                        solid_capstyle='round', zorder=0)
+            else:
+                ax.plot(xs, ys, color="#a5a543", linewidth=3.5, alpha=0.2, 
+                        solid_capstyle='butt', zorder=0)
+        else:
+            u_node, v_node = G.nodes[edge['u']], G.nodes[edge['v']]
+            if edge['on_route']:
+                ax.plot([u_node['x'], v_node['x']], [u_node['y'], v_node['y']],
+                        color="#ebd534", linewidth=10, alpha=0.6, 
+                        solid_capstyle='round', zorder=0)
+            else:
+                ax.plot([u_node['x'], v_node['x']], [u_node['y'], v_node['y']],
+                        color="#a5a543", linewidth=3.5, alpha=0.2, 
+                        solid_capstyle='butt', zorder=0)
+
     # === LAYER 2: CRIME HEATMAP FOR ALL EDGES ===
     for edge in edge_data_list:
         color, should_draw = get_crime_tier(edge['crime_count'])
@@ -268,71 +295,6 @@ def render_route_image(G, path_ids, exclusions=None):
         edge_data = G[u][v][0]
         draw_edge(u, v, edge_data, color="#3b82f6", linewidth=3, alpha=1.0, zorder=3)
 
-    # === COLLECT TURN POINTS (only for streets >= 50m) ===
-    turns = []
-    cumulative_dist = 0
-    current_street = None
-    last_callout_dist = 0  # tracks cumulative distance at the last recorded turn
-
-    for i in range(len(path_ids) - 1):
-        u, v = path_ids[i], path_ids[i + 1]
-        edge_data = G[u][v][0]
-
-        street_name = edge_data.get('name')
-        if isinstance(street_name, list):
-            street_name = street_name[0] if street_name else None
-        if not street_name or (isinstance(street_name, str) and street_name.lower() == 'unknown'):
-            street_name = None
-
-        edge_length = edge_data.get('length', 0)
-        current_name = current_street['name'] if current_street else None
-
-        if street_name != current_name:
-            if current_street and current_street['length_on_street'] >= 50:
-                if current_street['dist_at_turn'] == 0:
-                    label = f"Start on {current_street['name']}"
-                else:
-                    # distance since the last callout, not since start
-                    dist_since_last = current_street['dist_at_turn'] - last_callout_dist
-                    label = f"After {dist_since_last:.0f}m, turn onto \n{current_street['name']}"
-                turns.append({
-                    'x': current_street['turn_x'],
-                    'y': current_street['turn_y'],
-                    'label': label
-                })
-                # update the reference point for the next turn
-                last_callout_dist = current_street['dist_at_turn']
-
-            if street_name:
-                node_data = G.nodes[u]
-                current_street = {
-                    'name': street_name,
-                    'turn_x': node_data['x'],
-                    'turn_y': node_data['y'],
-                    'dist_at_turn': cumulative_dist,
-                    'length_on_street': edge_length
-                }
-            else:
-                current_street = None
-        else:
-            if current_street:
-                current_street['length_on_street'] += edge_length
-
-        cumulative_dist += edge_length
-
-    # final street
-    if current_street and current_street['length_on_street'] >= 50:
-        if current_street['dist_at_turn'] == 0:
-            label = f"Start on {current_street['name']}"
-        else:
-            dist_since_last = current_street['dist_at_turn'] - last_callout_dist
-            label = f"After {dist_since_last:.0f}m, turn onto \n{current_street['name']}"
-        turns.append({
-            'x': current_street['turn_x'],
-            'y': current_street['turn_y'],
-            'label': label
-        })
-
     # === START AND END MARKERS ===
     start_node = G.nodes[path_ids[0]]
     end_node = G.nodes[path_ids[-1]]
@@ -341,106 +303,12 @@ def render_route_image(G, path_ids, exclusions=None):
     ax.scatter(end_node['x'], end_node['y'], c="#44ff44", s=100, zorder=5,
                edgecolors='#d3d3d3', linewidths=2)
 
-    # === ADD TURN CALLOUTS ===
-    for idx, turn in enumerate(turns):
-        if turn['label'].startswith("Start on"):
-            continue
-        pattern = idx % 4
-        if pattern == 0:
-            offset_x = -70
-        elif pattern == 1:
-            offset_x = 120
-        elif pattern == 2:
-            offset_x = -120
-        else:
-            offset_x = 70
-
-        ax.annotate(
-            turn['label'],
-            xy=(turn['x'], turn['y']),
-            xytext=(offset_x, 0),
-            textcoords='offset points',
-            fontsize=7,
-            color='white',
-            ha='center',
-            va='center',
-            bbox=dict(
-                boxstyle='round,pad=0.4',
-                facecolor='#162A44',
-                edgecolor='#3b82f6',
-                linewidth=1.5,
-                alpha=0.7
-            ),
-            arrowprops=dict(
-                arrowstyle='->',
-                color='#3b82f6'
-            ),
-            zorder=10
-        )
-
-    # === START CALLOUT ===
-    # get the first street name for the label, or just say "Start"
-    first_street = None
-    if turns:
-        # if there's a turn that starts with "Start on", extract that
-        first_turn_label = turns[0]['label']
-        if first_turn_label.startswith("Start on"):
-            first_street = first_turn_label.replace("Start on ", "")
-
-    start_label = f"Start on \n{first_street}" if first_street else "Start"
-
-    ax.annotate(
-        start_label,
-        xy=(start_node['x'], start_node['y']),
-        xytext=(0, -30),
-        textcoords='offset points',
-        fontsize=7,
-        color='white',
-        ha='center',
-        va='center',
-        bbox=dict(
-            boxstyle='round,pad=0.4',
-            facecolor='#3b82f6',
-            edgecolor='#d3d3d3',
-            linewidth=1.5,
-            alpha=0.7
-        ),
-        arrowprops=dict(
-            arrowstyle='->',
-            color='#3b82f6'
-        ),
-        zorder=10
-    )
-
-    # === "ARRIVE" CALLOUT ===
-    ax.annotate(
-        f"Arrive\n({cumulative_dist:.0f}m total)",
-        xy=(end_node['x'], end_node['y']),
-        xytext=(0, 30),
-        textcoords='offset points',
-        fontsize=7,
-        color='white',
-        ha='center',
-        va='center',
-        bbox=dict(
-            boxstyle='round,pad=0.4',
-            facecolor='#2d5a27',
-            edgecolor='#44ff44',
-            linewidth=1.5,
-            alpha=0.7
-        ),
-        arrowprops=dict(
-            arrowstyle='->',
-            color='#44ff44'
-        ),
-        zorder=10
-    ) 
-
     # === LEGEND ===
     from matplotlib.lines import Line2D
 
     legend_elements = [
         Line2D([0], [0], color='#3b82f6', linewidth=3, label='Route'),
+        Line2D([0], [0], color='#ebd534', linewidth=6, alpha=0.5, label='Lit street'),
         Line2D([0], [0], color='#e67300', linewidth=4, label='Medium crime street'),
         Line2D([0], [0], color='#cc3333', linewidth=4, label='High crime street'),
         Line2D([0], [0], marker='o', color='w', markerfacecolor='#3b82f6',
