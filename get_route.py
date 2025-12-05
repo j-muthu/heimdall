@@ -243,26 +243,9 @@ def render_route_image(G, path_ids, exclusions=None):
                markeredgecolor='#d3d3d3', markersize=8, linestyle='None', label='End'),
     ]
 
-    # === DYNAMIC LEGEND POSITIONING ===
-    route_xs = [G.nodes[n]['x'] for n in path_ids]
-    route_ys = [G.nodes[n]['y'] for n in path_ids]
-
-    if route_xs and route_ys:
-        avg_x = sum(route_xs) / len(route_xs)
-        avg_y = sum(route_ys) / len(route_ys)
-        x_min, x_max = ax.get_xlim()
-        y_min, y_max = ax.get_ylim()
-        map_center_x = (x_min + x_max) / 2
-        map_center_y = (y_min + y_max) / 2
-        legend_x = 'left' if avg_x > map_center_x else 'right'
-        legend_y = 'lower' if avg_y > map_center_y else 'upper'
-        best_loc = f"{legend_y} {legend_x}"
-    else:
-        best_loc = 'upper right'
-
     ax.legend(
         handles=legend_elements,
-        loc=best_loc,
+        loc='upper left',
         facecolor='#222222',
         edgecolor='white',
         labelcolor='white',
