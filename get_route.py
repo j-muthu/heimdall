@@ -154,12 +154,16 @@ def compute_route(G, start_lat, start_lon, end_lat, end_lon,
     }
 
 
-def render_route_image(G, path_ids):
+def render_route_image(G, path_ids, exclusions=None):
     """
     generates a matplotlib image of the route with turn-by-turn callouts.
     only shows callouts for streets where the user walks >= 50 metres.
+    includes crime heatmap (red=high, green=low) and lit street highlighting for all edges.
     returns base64-encoded PNG string.
     """
+    if exclusions is None:
+        exclusions = set()
+
     fig, ax = ox.plot_graph(
         G,
         node_size=0,
@@ -169,38 +173,113 @@ def render_route_image(G, path_ids):
         close=False
     )
 
-    # === COLLECT TURN POINTS (only for streets >= 50m) ===
-    # 
-    # the challenge: we want to place a callout at the START of a street,
-    # but we only know the street's total length once we've FINISHED it.
-    # so we track the current street as we go, and only commit the callout
-    # when we transition to a different street (and the old one was long enough).
+    # === BUILD ROUTE EDGE SET FOR QUICK LOOKUP ===
+    route_edges = set()
+    for i in range(len(path_ids) - 1):
+        u, v = path_ids[i], path_ids[i + 1]
+        route_edges.add((u, v))
+        route_edges.add((v, u))  # handle both directions
 
+    # === FIRST PASS: COMPUTE CRIME COUNTS FOR ALL EDGES, FIND MIN/MAX ===
+    edge_crimes = {}
+    for u, v, key, data in G.edges(keys=True, data=True):
+        crime_breakdown = data.get('crime_breakdown', {})
+        if crime_breakdown and isinstance(crime_breakdown, dict):
+            crime_count = sum(
+                count for crime_type, count in crime_breakdown.items()
+                if crime_type not in exclusions
+            )
+        else:
+            crime_count = data.get('total_crime', 0)
+        edge_crimes[(u, v, key)] = crime_count
+
+    all_crimes = list(edge_crimes.values())
+    min_crime = min(all_crimes) if all_crimes else 0
+    max_crime = max(all_crimes) if all_crimes else 0
+    crime_range = max_crime - min_crime if max_crime > min_crime else 1  # avoid div by zero
+    print(f"Crime range: min={min_crime}, max={max_crime}")
+    # === COLOR MAPPING: GREEN (safe) TO RED (dangerous) ===
+    import matplotlib.cm as cm
+
+    cmap = cm.get_cmap('RdYlGn_r')  # reversed: 0=green, 1=red
+
+    def get_crime_color(crime_count, on_route):
+        normalized = (crime_count - min_crime) / crime_range
+        rgba = cmap(normalized)
+        if on_route:
+            return rgba[:3]  # full color, no alpha adjustment here
+        else:
+            # desaturate: blend toward grey
+            r, g, b, _ = rgba
+            grey = 0.4
+            avg = (r + g + b) / 3
+            r = r * (1 - grey) + avg * grey
+            g = g * (1 - grey) + avg * grey
+            b = b * (1 - grey) + avg * grey
+            return (r, g, b)
+
+    # === HELPER: DRAW AN EDGE ===
+    def draw_edge(u, v, data, color, linewidth, alpha, zorder):
+        if data.get('geometry'):
+            xs, ys = data['geometry'].xy
+            ax.plot(xs, ys, color=color, linewidth=linewidth, 
+                    alpha=alpha, solid_capstyle='round', zorder=zorder)
+        else:
+            u_node, v_node = G.nodes[u], G.nodes[v]
+            ax.plot([u_node['x'], v_node['x']], [u_node['y'], v_node['y']],
+                    color=color, linewidth=linewidth, 
+                    alpha=alpha, solid_capstyle='round', zorder=zorder)
+
+    # === LAYER 1 (BOTTOM): LIT STREETS FOR ALL EDGES ===
+    # non-route: thinner, more transparent, greyed yellow
+    # on-route: wider, semi-transparent yellow
+    for u, v, key, data in G.edges(keys=True, data=True):
+        if not data.get('is_lit', False):
+            continue
+        on_route = (u, v) in route_edges or (v, u) in route_edges
+        if on_route:
+            draw_edge(u, v, data, color="#ebd534", linewidth=10, alpha=0.5, zorder=1)
+        else:
+            # greyed yellow for non-route lit streets
+            draw_edge(u, v, data, color="#a0a060", linewidth=4, alpha=0.3, zorder=1)
+
+    # === LAYER 2: CRIME HEATMAP FOR ALL EDGES ===
+    # non-route: thinner, more transparent, desaturated
+    # on-route: medium width, full opacity
+    for u, v, key, data in G.edges(keys=True, data=True):
+        crime_count = edge_crimes.get((u, v, key), 0)
+        on_route = (u, v) in route_edges or (v, u) in route_edges
+        color = get_crime_color(crime_count, on_route)
+        if on_route:
+            draw_edge(u, v, data, color=color, linewidth=6, alpha=0.9, zorder=2)
+        else:
+            draw_edge(u, v, data, color=color, linewidth=2, alpha=0.35, zorder=2)
+
+    # === LAYER 3: BLUE ROUTE LINE (thinner, on top) ===
+    for i in range(len(path_ids) - 1):
+        u, v = path_ids[i], path_ids[i + 1]
+        edge_data = G[u][v][0]
+        draw_edge(u, v, edge_data, color="#3b82f6", linewidth=3, alpha=1.0, zorder=3)
+
+    # === COLLECT TURN POINTS (only for streets >= 50m) ===
     turns = []
     cumulative_dist = 0
-
-    # tracks the street we're currently walking on (None if unnamed)
     current_street = None
 
     for i in range(len(path_ids) - 1):
         u, v = path_ids[i], path_ids[i + 1]
         edge_data = G[u][v][0]
 
-        # normalize street name (osmnx sometimes returns lists)
         street_name = edge_data.get('name')
         if isinstance(street_name, list):
             street_name = street_name[0] if street_name else None
         if not street_name or (isinstance(street_name, str) and street_name.lower() == 'unknown'):
-            street_name = None  # treat as unnamed
+            street_name = None
 
         edge_length = edge_data.get('length', 0)
-
-        # what street are we currently tracking?
         current_name = current_street['name'] if current_street else None
 
-        # did the street change?
         if street_name != current_name:
-            # FINALIZE the previous street: check if it qualifies for a callout
             if current_street and current_street['length_on_street'] >= 50:
                 if current_street['dist_at_turn'] == 0:
                     label = f"Start on {current_street['name']}"
@@ -212,7 +291,6 @@ def render_route_image(G, path_ids):
                     'label': label
                 })
 
-            # START tracking the new street (only if it has a name)
             if street_name:
                 node_data = G.nodes[u]
                 current_street = {
@@ -223,72 +301,43 @@ def render_route_image(G, path_ids):
                     'length_on_street': edge_length
                 }
             else:
-                # unnamed road, stop tracking
                 current_street = None
         else:
-            # same street (or both unnamed), just accumulate distance
             if current_street:
                 current_street['length_on_street'] += edge_length
 
         cumulative_dist += edge_length
 
-    # don't forget the FINAL street (loop ends before we can finalize it)
     if current_street and current_street['length_on_street'] >= 50:
         if current_street['dist_at_turn'] == 0:
             label = f"Start on {current_street['name']}"
         else:
-            label = f"After {current_street['dist_at_turn']:.0f}m:\n{current_street['name']}"
+            label = f"After {current_street['dist_at_turn']:.0f}m, turn onto \n{current_street['name']}"
         turns.append({
             'x': current_street['turn_x'],
             'y': current_street['turn_y'],
             'label': label
         })
 
-    # === DRAW LIT STREET UNDERLAY (yellow, wider) ===
-    for i in range(len(path_ids) - 1):
-        u, v = path_ids[i], path_ids[i + 1]
-        edge_data = G[u][v][0]
-        if not edge_data.get('is_lit', False):
-            continue
-        if edge_data.get('geometry'):
-            xs, ys = edge_data['geometry'].xy
-            ax.plot(xs, ys, color="#ebd534", linewidth=8, solid_capstyle='round')
-        else:
-            u_node, v_node = G.nodes[u], G.nodes[v]
-            ax.plot([u_node['x'], v_node['x']], [u_node['y'], v_node['y']],
-                    color="#ebd534", linewidth=8, solid_capstyle='round')
-
-    # === DRAW MAIN ROUTE (blue) ===
-    for i in range(len(path_ids) - 1):
-        u, v = path_ids[i], path_ids[i + 1]
-        edge_data = G[u][v][0]
-        if edge_data.get('geometry'):
-            xs, ys = edge_data['geometry'].xy
-            ax.plot(xs, ys, color="#3b82f6", linewidth=4, solid_capstyle='round')
-        else:
-            u_node, v_node = G.nodes[u], G.nodes[v]
-            ax.plot([u_node['x'], v_node['x']], [u_node['y'], v_node['y']],
-                    color="#3b82f6", linewidth=4, solid_capstyle='round')
-
     # === START AND END MARKERS ===
     start_node = G.nodes[path_ids[0]]
     end_node = G.nodes[path_ids[-1]]
-    ax.scatter(start_node['x'], start_node['y'], c='#ff4444', s=100, zorder=5)
-    ax.scatter(end_node['x'], end_node['y'], c='#44ff44', s=100, zorder=5)
+    ax.scatter(start_node['x'], start_node['y'], c='#d3d3d3', s=100, zorder=5,
+               edgecolors='#3b82f6', linewidths=2)
+    ax.scatter(end_node['x'], end_node['y'], c='#3b82f6', s=100, zorder=5,
+               edgecolors='#d3d3d3', linewidths=2)
 
     # === ADD TURN CALLOUTS ===
     for idx, turn in enumerate(turns):
-        # 4-step pattern to minimize overlap:
-        # 0: short left, 1: long right, 2: long left, 3: short right
         pattern = idx % 4
         if pattern == 0:
-            offset_x = -70    # short left
+            offset_x = -70
         elif pattern == 1:
-            offset_x = 120    # long right
+            offset_x = 120
         elif pattern == 2:
-            offset_x = -120   # long left
+            offset_x = -120
         else:
-            offset_x = 70     # short right
+            offset_x = 70
 
         ax.annotate(
             turn['label'],
@@ -312,7 +361,7 @@ def render_route_image(G, path_ids):
             zorder=10
         )
 
-    # === "ARRIVE" CALLOUT AT DESTINATION ===
+    # === "ARRIVE" CALLOUT ===
     ax.annotate(
         f"Arrive\n({cumulative_dist:.0f}m total)",
         xy=(end_node['x'], end_node['y']),
@@ -330,21 +379,24 @@ def render_route_image(G, path_ids):
         ),
         arrowprops=dict(
             arrowstyle='->',
-            color='#44ff44',
-            connectionstyle='arc3,rad=0'
+            color='#44ff44'
         ),
         zorder=10
     )
 
-    # === LEGEND ===
+    # === LEGEND (updated to include crime gradient) ===
     from matplotlib.lines import Line2D
+    from matplotlib.patches import Patch
+
     legend_elements = [
         Line2D([0], [0], color='#3b82f6', linewidth=3, label='Route'),
-        Line2D([0], [0], color='#ebd534', linewidth=6, label='Lit street'),
-        Line2D([0], [0], marker='o', color='w', markerfacecolor='#ff4444',
-               markeredgecolor= '#ffffff', markersize=8, linestyle='None', label='Start'),
-        Line2D([0], [0], marker='o', color='w', markerfacecolor='#44ff44',
-               markeredgecolor= '#ffffff', markersize=8, linestyle='None', label='End'),
+        Line2D([0], [0], color='#ebd534', linewidth=6, alpha=0.5, label='Lit street'),
+        Line2D([0], [0], color='#4a9f4a', linewidth=4, label='Low crime'),
+        Line2D([0], [0], color='#c94a4a', linewidth=4, label='High crime'),
+        Line2D([0], [0], marker='o', color='w', markerfacecolor='#d3d3d3',
+               markeredgecolor='#3b82f6', markersize=8, linestyle='None', label='Start'),
+        Line2D([0], [0], marker='o', color='w', markerfacecolor='#3b82f6',
+               markeredgecolor='#d3d3d3', markersize=8, linestyle='None', label='End'),
     ]
     ax.legend(
         handles=legend_elements,
