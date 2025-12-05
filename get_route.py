@@ -156,34 +156,20 @@ def compute_route(G, start_lat, start_lon, end_lat, end_lon,
 
 
 def render_route_image(G, path_ids, exclusions=None):
-    """
-    generates a matplotlib image of the route with turn-by-turn callouts.
-    only shows callouts for streets where the user walks >= 50 metres.
-    includes crime heatmap (red=high, green=low) and lit street highlighting for all edges.
-    returns base64-encoded PNG string.
-    """
     if exclusions is None:
         exclusions = set()
-
-    fig, ax = ox.plot_graph(
-        G,
-        node_size=0,
-        edge_color="#333333",
-        bgcolor="black",
-        show=False,
-        close=False
-    )
 
     # === BUILD ROUTE EDGE SET FOR QUICK LOOKUP ===
     route_edges = set()
     for i in range(len(path_ids) - 1):
         u, v = path_ids[i], path_ids[i + 1]
         route_edges.add((u, v))
-        route_edges.add((v, u))  # handle both directions
+        route_edges.add((v, u))
 
-    # === FIRST PASS: COMPUTE CRIME COUNTS FOR ALL EDGES, FIND PERCENTILES ===
-    edge_data_list = []  # store everything we need for drawing
+    # === FIRST PASS: COMPUTE CRIME COUNTS ===
     all_crimes = []
+    edge_info = []
+    
     for u, v, key, data in G.edges(keys=True, data=True):
         crime_breakdown = data.get('crime_breakdown', {})
         if crime_breakdown and isinstance(crime_breakdown, dict):
@@ -193,80 +179,49 @@ def render_route_image(G, path_ids, exclusions=None):
             )
         else:
             crime_count = data.get('total_crime', 0)
-
+        
         all_crimes.append(crime_count)
+        edge_info.append((u, v, crime_count))
 
-        edge_data_list.append({
-            'u': u,
-            'v': v,
-            'crime_count': crime_count,
-            'geometry': data.get('geometry'),
-            'on_route': (u, v) in route_edges  # already added both directions to set
-        })
+    # === COMPUTE THRESHOLDS ===
+    threshold_medium, threshold_high = np.percentile(all_crimes, [90, 97.5])
 
-    # thresholds for the three tiers
-    threshold_medium = np.percentile(all_crimes, 90)  # above this = orange
-    threshold_high = np.percentile(all_crimes, 97.5)    # above this = red
-
-    # === COLOR MAPPING: GREY (safe) -> ORANGE (medium) -> RED (high) ===
-    COLOR_GREY = "#333333"    # same as base graph, effectively invisible
-    COLOR_ORANGE = "#e67300"  # medium crime
-    COLOR_RED = "#cc3333"     # high crime
-
-    def get_crime_tier(crime_count):
-        """
-        returns (color, should_draw) based on crime percentile:
-        - bottom 50%: grey, don't draw (base graph already grey)
-        - 50%-80%: orange, draw
-        - above 80%: red, draw
-        """
-        if crime_count <= threshold_medium:
-            return COLOR_GREY, False  # no need to overdraw grey on grey
-        elif crime_count <= threshold_high:
-            return COLOR_ORANGE, True
+    # === BUILD COLOR LIST ===
+    COLOR_GREY = "#333333"
+    COLOR_ORANGE = "#e67300"
+    COLOR_RED = "#cc3333"
+    COLOR_ROUTE = "#3b82f6"
+    
+    edge_colors = []
+    for u, v, crime_count in edge_info:
+        # route edges are blue, regardless of crime
+        if (u, v) in route_edges:
+            edge_colors.append(COLOR_ROUTE)
+        elif crime_count > threshold_high:
+            edge_colors.append(COLOR_RED)
+        elif crime_count > threshold_medium:
+            edge_colors.append(COLOR_ORANGE)
         else:
-            return COLOR_RED, True
+            edge_colors.append(COLOR_GREY)
 
-    # === HELPER: DRAW AN EDGE ===
-    def draw_edge(u, v, data, color, linewidth, alpha, zorder, capstyle='butt'):
-        if data.get('geometry'):
-            xs, ys = data['geometry'].xy
-            ax.plot(xs, ys, color=color, linewidth=linewidth, 
-                    alpha=alpha, solid_capstyle=capstyle, zorder=zorder)
+    edge_linewidths = []
+    for u, v, crime_count in edge_info:
+        if (u, v) in route_edges:
+            edge_linewidths.append(3.0)  # thicker for route
         else:
-            u_node, v_node = G.nodes[u], G.nodes[v]
-            ax.plot([u_node['x'], v_node['x']], [u_node['y'], v_node['y']],
-                    color=color, linewidth=linewidth, 
-                    alpha=alpha, solid_capstyle=capstyle, zorder=zorder)
+            edge_linewidths.append(1.5)
 
-    # === LAYER 2: CRIME HEATMAP FOR ALL EDGES ===
-    for edge in edge_data_list:
-        color, should_draw = get_crime_tier(edge['crime_count'])
-
-        if not should_draw:
-            continue
-
-        # draw using stored data
-        if edge['geometry']:
-            xs, ys = edge['geometry'].xy
-            if edge['on_route']:
-                ax.plot(xs, ys, color=color, linewidth=6, alpha=0.9, zorder=2)
-            else:
-                ax.plot(xs, ys, color=color, linewidth=2, alpha=0.5, zorder=2)
-        else:
-            u_node, v_node = G.nodes[edge['u']], G.nodes[edge['v']]
-            if edge['on_route']:
-                ax.plot([u_node['x'], v_node['x']], [u_node['y'], v_node['y']],
-                        color=color, linewidth=6, alpha=0.9, zorder=2)
-            else:
-                ax.plot([u_node['x'], v_node['x']], [u_node['y'], v_node['y']],
-                        color=color, linewidth=2, alpha=0.5, zorder=2)
-
-    # === LAYER 3: BLUE ROUTE LINE (thinner, on top) ===
-    for i in range(len(path_ids) - 1):
-        u, v = path_ids[i], path_ids[i + 1]
-        edge_data = G[u][v][0]
-        draw_edge(u, v, edge_data, color="#3b82f6", linewidth=3, alpha=1.0, zorder=3)
+    # === PLOT EVERYTHING IN ONE CALL ===
+    fig, ax = ox.plot_graph(
+        G,
+        node_size=0,
+        edge_color=edge_colors,
+        edge_linewidth=edge_linewidths,
+        edge_alpha=0.8,
+        bgcolor="black",
+        show=False,
+        close=False
+    )
 
     # === START AND END MARKERS ===
     start_node = G.nodes[path_ids[0]]
@@ -278,7 +233,6 @@ def render_route_image(G, path_ids, exclusions=None):
 
     # === LEGEND ===
     from matplotlib.lines import Line2D
-
     legend_elements = [
         Line2D([0], [0], color='#3b82f6', linewidth=3, label='Route'),
         Line2D([0], [0], color='#e67300', linewidth=4, label='Medium crime street'),
@@ -288,31 +242,22 @@ def render_route_image(G, path_ids, exclusions=None):
         Line2D([0], [0], marker='o', color='w', markerfacecolor='#44ff44',
                markeredgecolor='#d3d3d3', markersize=8, linestyle='None', label='End'),
     ]
+
     # === DYNAMIC LEGEND POSITIONING ===
-    # 1. Calculate the average X and Y (center of mass) of the route
     route_xs = [G.nodes[n]['x'] for n in path_ids]
     route_ys = [G.nodes[n]['y'] for n in path_ids]
 
     if route_xs and route_ys:
         avg_x = sum(route_xs) / len(route_xs)
         avg_y = sum(route_ys) / len(route_ys)
-
-        # 2. Get the current map boundaries from the axis
         x_min, x_max = ax.get_xlim()
         y_min, y_max = ax.get_ylim()
-
-        # 3. Calculate the center of the map view
         map_center_x = (x_min + x_max) / 2
         map_center_y = (y_min + y_max) / 2
-
-        # 4. Determine the quadrant OPPOSITE to the route's center
-        # If route is Right, legend goes Left. If route is Top, legend goes Bottom.
         legend_x = 'left' if avg_x > map_center_x else 'right'
         legend_y = 'lower' if avg_y > map_center_y else 'upper'
-
         best_loc = f"{legend_y} {legend_x}"
     else:
-        # fallback
         best_loc = 'upper right'
 
     ax.legend(
