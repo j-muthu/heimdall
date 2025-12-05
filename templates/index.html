@@ -22,7 +22,6 @@
             <div class = "intro-text">
             {{intro}}
             </div>
-
             {% endif %}
             {% if route_image_b64 %}
             <div class="route-display-container">
@@ -39,15 +38,15 @@
                                 <li>Start on {{ name }}</li>
                                 {% else %}
                                 <li>Turn onto {{ name }}</li>
+                                {% endif %}
                             {% endfor %}
                         </ol>
                 </div>
- 
-                {% endif %}
             </div>
-            
             <a href="{{ url_for('heimdall_home') }}" class="button">Plan New Route</a>
+            
             {% endif %}
+
             {% if form_entry %}
             <form action="/" method="post" class="form-container">
                 <div class="form-intro">            
