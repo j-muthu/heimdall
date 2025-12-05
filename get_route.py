@@ -175,10 +175,10 @@ def render_route_image(G, path_ids):
     # but we only know the street's total length once we've FINISHED it.
     # so we track the current street as we go, and only commit the callout
     # when we transition to a different street (and the old one was long enough).
-    
+
     turns = []
     cumulative_dist = 0
-    
+
     # tracks the street we're currently walking on (None if unnamed)
     current_street = None
 
@@ -194,7 +194,7 @@ def render_route_image(G, path_ids):
             street_name = None  # treat as unnamed
 
         edge_length = edge_data.get('length', 0)
-        
+
         # what street are we currently tracking?
         current_name = current_street['name'] if current_street else None
 
@@ -278,15 +278,22 @@ def render_route_image(G, path_ids):
 
     # === ADD TURN CALLOUTS ===
     for idx, turn in enumerate(turns):
-        # alternate left/right only
-        side = 1 if idx % 2 == 0 else -1
-        offset_x = side * 80
-        offset_y = 0
+        # 4-step pattern to minimize overlap:
+        # 0: short left, 1: long right, 2: long left, 3: short right
+        pattern = idx % 4
+        if pattern == 0:
+            offset_x = -70    # short left
+        elif pattern == 1:
+            offset_x = 120    # long right
+        elif pattern == 2:
+            offset_x = -120   # long left
+        else:
+            offset_x = 70     # short right
 
         ax.annotate(
             turn['label'],
             xy=(turn['x'], turn['y']),
-            xytext=(offset_x, offset_y),
+            xytext=(offset_x, 0),
             textcoords='offset points',
             fontsize=7,
             color='white',
@@ -309,7 +316,7 @@ def render_route_image(G, path_ids):
     ax.annotate(
         f"Arrive\n({cumulative_dist:.0f}m total)",
         xy=(end_node['x'], end_node['y']),
-        xytext=(0, -60),
+        xytext=(0, 60),
         textcoords='offset points',
         fontsize=7,
         color='white',
@@ -335,9 +342,9 @@ def render_route_image(G, path_ids):
         Line2D([0], [0], color='#3b82f6', linewidth=3, label='Route'),
         Line2D([0], [0], color='#ebd534', linewidth=6, label='Lit street'),
         Line2D([0], [0], marker='o', color='w', markerfacecolor='#ff4444',
-               markersize=8, linestyle='None', label='Start'),
+               markeredgecolor= '#ffffff', markersize=8, linestyle='None', label='Start'),
         Line2D([0], [0], marker='o', color='w', markerfacecolor='#44ff44',
-               markersize=8, linestyle='None', label='End'),
+               markeredgecolor= '#ffffff', markersize=8, linestyle='None', label='End'),
     ]
     ax.legend(
         handles=legend_elements,
