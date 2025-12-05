@@ -1,11 +1,11 @@
 import io
 import networkx as nx
+import base64
 import numpy as np
 import osmnx as ox
 import matplotlib
 import matplotlib.pyplot as plt
 from graph_service import find_nearest_node
-from flask import send_file
 
 matplotlib.use('Agg')
 
@@ -258,4 +258,4 @@ def render_route_image(G, path_ids, exclusions=None):
     buf.seek(0)
     plt.close(fig)
 
-    return send_file(buf, mimetype='image/png')
+    return base64.b64encode(buf.read()).decode('utf-8')

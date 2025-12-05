@@ -102,14 +102,16 @@ def heimdall_home():
                                    title="Heimdall", h1="Routing Error",
                                    error=result["error"], form_entry="Try again:")
 
+        route_img_b64 = render_route_image(G, result["path_ids"], exclusions)
+
         contents = {
             "title": f"{start_loc.title()} → {end_loc.title()}",
             "h1": f"Safe route from {start_loc.title()} to {end_loc.title()}",
-            "show_route": True,
+            "route_image_b64": route_img_b64,
             "distance": f"{result['total_dist']:.0f}",
             "street_names": result["street_names"],
             "time": f"{result['total_time']:.0f}",
-            "current_args": request.args
+
         }
     else:
         # no params - show fresh homepage
@@ -119,8 +121,7 @@ def heimdall_home():
             "h2": "We'll get you from A to B, safely",
             "intro": """Heimdall plans routes that avoid crime hotspots,
             giving you peace of mind on your journey.""",
-            "form_entry": """Enter your start and end destination""",
-            "show_route": False
+            "form_entry": """Enter your start and end destination"""
         }
 
     return render_template("index.html", **contents)
@@ -153,32 +154,6 @@ def route_plotter():
                             lighting=lit_pref,
                             safety=safety_slider,
                             exclude=",".join(crime_types) if crime_types else ""))
-
-
-@app.get("/route-image.png")
-def route_image_endpoint():
-    # 1. Get all the same parameters again
-    start_lat = request.args.get('start_lat', type=float)
-    start_lon = request.args.get('start_lon', type=float)
-    end_lat = request.args.get('end_lat', type=float)
-    end_lon = request.args.get('end_lon', type=float)
-    safety_slider = request.args.get('safety', default=0.9, type=float)
-    lighting_mode = request.args.get('lighting', 'prefer')
-    exclude_str = request.args.get('exclude', '')
-    exclusions = set(exclude_str.split(',')) if exclude_str else set()
-
-    # 2. Re-compute the route (We need the path_ids to draw it)
-    if not G or start_lat is None:
-        return "Error", 400
-
-    result = compute_route(G, start_lat, start_lon, end_lat, end_lon,
-                           safety_slider, exclusions, lighting_mode)
-    
-    if result.get("error"):
-        return "Route not found", 404
-
-    # 3. Return the send_file response from your updated function
-    return render_route_image(G, result["path_ids"], exclusions)
 
 
 # api endpoint
