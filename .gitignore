@@ -18,3 +18,4 @@ reveal_env.py
 # Files that I used to test stuff
 check_db.py
 osmnx_test.py
+*.png

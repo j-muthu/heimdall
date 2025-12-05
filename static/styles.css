@@ -23,7 +23,6 @@
 }
 
 .intro-text {
-
     font-size: 1.25rem;
     font-weight: 500;    
     color: #0D1B2A;
@@ -60,40 +59,46 @@
 .form-container label {
     font-weight: bold;
     font-size: 1rem;
-    margin: 0.5vh
+    margin: 0.5vh;
 }
 
 .form-container input[type="text"] {
-    padding: 10px;
+    padding: 12px;
     border-radius: 5px;
     border: 1px solid #1B263B;
     background-color: #1B263B;
     width: 100%;
     box-sizing: border-box;
     border-color: #E0E0E0;
-
     color: #FFFFFF;
-    font-size: 1rem;
+    font-size: 16px; /* prevents iOS zoom on focus */
     font-weight: bold;
 }
-
 
 .form-container input[type="text"]:focus {
     border-color: #FF4C4C; 
     outline: none;
     box-shadow: 0 0 5px rgba(255, 76, 76, 0.7);
 }
+
+.form-container input[type="radio"],
+.form-container input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    margin-right: 8px;
+    vertical-align: middle;
+}
+
 .button {
     background-color: #D64545;
     color: #FFFFFF;
-    font-size: 0.9rem;
+    font-size: 1rem;
     font-weight: bold;
-    padding: 8px 40px;
+    padding: 12px 40px;
     border: none;
     border-radius: 6px;
     cursor: pointer;
     transition: background-color 0.3s ease, transform 0.15s ease;
-
     display: inline-flex;
     justify-content: center;
     align-items: center;
@@ -102,6 +107,7 @@
     text-decoration: none;
     min-width: 90px;
 }
+
 .slider-container {
     display: flex;
     align-items: center;
@@ -113,12 +119,12 @@
     margin: 10px auto;
 }
 
-
 .slider-container input[type="range"] {
     flex: 1;
     background-color: #1B263B;
     border-radius: 4px;
     cursor: pointer;
+    height: 24px;
 }
 
 .slider-container input[type="range"]::-moz-range-track {
@@ -149,9 +155,9 @@
     background-color: #DCE9F9;
 }
 
-route-display-container .map-and-summary img {
+.route-display-container .map-and-summary img {
     display: block; 
-    width: 90%; 
+    width: 60%;
     margin-left: auto;
     margin-right: auto;
     height: auto;
@@ -162,8 +168,72 @@ route-display-container .map-and-summary img {
     line-height: 1.4;
 }
 
-/* For smaller screens, stack the map and route details vertically */
+
+.route-display-container + .button {
+display: block;
+margin: 20px auto;
+width: fit-content;
+}
+
+/* mobile overrides */
 @media (max-width: 768px) {
+    .page-style {
+        padding: 12px;
+    }
+
+    .h1-style {
+        font-size: 1.75rem;
+        line-height: 2rem;
+    }
+
+    .h2-style {
+        font-size: 1.4rem;
+        line-height: 1.8rem;
+    }
+
+    .intro-text {
+        font-size: 1.1rem;
+    }
+
+    .form-container {
+        width: 95%;
+        padding: 20px 16px;
+        gap: 18px;
+    }
+
+    .form-container label {
+        font-size: 1.1rem;
+        display: block;
+        margin-bottom: 4px;
+    }
+
+    .form-container input[type="text"] {
+        padding: 14px;
+        font-size: 16px;
+    }
+
+    .form-container input[type="radio"],
+    .form-container input[type="checkbox"] {
+        width: 24px;
+        height: 24px;
+        margin-right: 10px;
+    }
+
+    .button {
+        padding: 14px 30px;
+        font-size: 1.1rem;
+        width: 100%;
+    }
+
+    .slider-container {
+        width: 100%;
+        flex-wrap: wrap;
+    }
+
+    .slider-label {
+        font-size: 1.1rem;
+    }
+
     .route-display-container {
         flex-direction: column;
         justify-content: flex-start;
