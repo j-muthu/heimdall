@@ -31,7 +31,6 @@
                 </div>
                 <div class="route-details">
                     <h3 class="h2-style">Your Route:</h3>
-                        <br>
                         <ol class="list-style">
                             <li>Start at {{ start_loc }}</li>
                             {% for name in street_names %}
@@ -43,7 +42,6 @@
                             {% endfor %}
                             <li>After {{ street_distances[-1]|int }}m, arrive at {{ end_loc }}</li>
                         </ol>
-                        <br>
                 </div>
             </div>
 
@@ -58,21 +56,13 @@
                 </div>
                 <label for="start_loc">Start location:</label>
                 <input type="text" id="start_loc" name="start_loc">
-                <label for="end_loc">Destination location:</label>
 
+                <label for="end_loc">Destination location:</label>
                 <input type="text" id="end_loc" name="end_loc">
-                <!-- if there are multiple potential start and destination locations
-                based on the user's search, we say so, 
-                and give the user the option to select them
-                (and if their desired location isn't on the list,
-                we tell them to be more specific with their search) -->
-                <br>
+
                 <label><input type="radio" name="lit_streets" value="strict"> Always stick to lit streets</label>
-                <br>
                 <label><input type="radio" name="lit_streets" value="prefer" checked> Prefer lit streets</label>
-                <br>
                 <label><input type="radio" name="lit_streets" value="ignore"> No street lighting preference</label>
-                <br>
                 <!-- sliding scale between speed and safety that affects weight of 
                  shortest path algorithm -->
                 <div class="slider-container">
@@ -80,21 +70,15 @@
                     <input type="range" name="slider_value" min="0" max="10" value="10" step="0.01">
                     <span class="slider-label">Safety</span>
                 </div>
-                <br>
                 <!-- filter for different crime types (currently just placeholder crimes -
                  see https://data.police.uk/api/crime-categories?date=2025-10)-->
                 <label><input type="checkbox" name="crime_type" value="anti-social-behaviour"> Ignore anti-social behaviour offences</label>
-                <br>
                 <label><input type="checkbox" name="crime_type" value="drugs"> Ignore drug offences</label>
-                <br>
                 <label><input type="checkbox" name="crime_type" value="shoplifting"> Ignore shoplifting offences</label>
-                <br>
                 <label><input type="checkbox" name="crime_type" value="bicycle-theft"> Ignore bicycle thefts</label>
-                <br>
                 <input type="submit" value="Submit" class="button">
             </form>
             {%endif%}
-            <br><br>
     </body>
 
 </html>

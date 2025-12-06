@@ -90,8 +90,8 @@ def heimdall_home():
 
         if not G:
             return render_template("index.html",
-                                   title="Heimdall", h1="Error",
-                                   error="Graph not loaded", form_entry="Try again:")
+                                   title="Heimdall", h1="Error - graph not loaded",
+                                   form_entry="Please try again.")
 
         # compute route
         result = compute_route(G, start_lat, start_lon, end_lat, end_lon,
@@ -100,7 +100,7 @@ def heimdall_home():
         if result.get("error"):
             return render_template("index.html",
                                    title="Heimdall", h1="Routing Error",
-                                   error=result["error"], form_entry="Try again:")
+                                   form_entry="Please try again.")
 
         route_img_b64 = render_route_image(G, result["path_ids"], exclusions)
 
@@ -123,7 +123,7 @@ def heimdall_home():
             "h2": "We'll get you from A to B, safely",
             "intro": """Heimdall plans routes that avoid crime hotspots,
             giving you peace of mind on your journey.""",
-            "form_entry": """Enter your start and end destination"""
+            "form_entry": """Enter your start and end locations:"""
         }
 
     return render_template("index.html", **contents)
