@@ -13,6 +13,7 @@ G = None
 _init_done = False
 _init_error = None
 
+
 def _initialize():
     global G, _init_done, _init_error
     try:
@@ -26,7 +27,6 @@ def _initialize():
         _init_done = True
     
 threading.Thread(target=_initialize, daemon=True).start()
-
 
 
 def geocode_location(query):
