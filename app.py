@@ -2,7 +2,7 @@ from flask import Flask, render_template, request, redirect, url_for, jsonify
 import time
 import requests
 from graph_service import get_graph
-from get_route import compute_route, render_route_image
+from get_route import compute_route
 from base_map import initialize_base_map, render_route_overlay
 
 

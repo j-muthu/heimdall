@@ -2,11 +2,11 @@ import io
 import base64
 import numpy as np
 import matplotlib
-matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 from PIL import Image, ImageDraw
 from math import cos, radians
+matplotlib.use('Agg')
 
 _CACHE = {
     'base_image': None,   # PIL Image
@@ -19,7 +19,6 @@ def initialize_base_map(G, dpi=150):
     render the crime-colored street map once. call at startup.
     stores the image + coordinate bounds for later overlays.
     """
-    global _CACHE
 
     # compute crime per edge
     all_crimes = []
@@ -159,9 +158,9 @@ def render_route_overlay(G, path_ids):
     r = 8
     start = to_px(G.nodes[path_ids[0]]['x'], G.nodes[path_ids[0]]['y'])
     end = to_px(G.nodes[path_ids[-1]]['x'], G.nodes[path_ids[-1]]['y'])
-    draw.ellipse([start[0]-r, start[1]-r, start[0]+r, start[1]+r],
+    draw.ellipse([start[0] - r, start[1] - r, start[0] + r, start[1] + r],
                  fill='#3b82f6', outline='#d3d3d3', width=2)
-    draw.ellipse([end[0]-r, end[1]-r, end[0]+r, end[1]+r],
+    draw.ellipse([end[0] - r, end[1] - r, end[0] + r, end[1] + r],
                  fill='#44ff44', outline='#d3d3d3', width=2)
 
     buf = io.BytesIO()
