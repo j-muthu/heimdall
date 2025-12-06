@@ -12,3 +12,6 @@ __pycache__
 .vscode
 .env
 .flake8
+
+# Ignore Tsuru workaround files for when it couldn't handle all the data
+tsuru_workaround_files

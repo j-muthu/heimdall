@@ -19,5 +19,9 @@ reveal_env.py
 check_db.py
 osmnx_test.py
 verify_production.py
+
+# Other files
 *.png
 static/base_map_extent.json
+plan.txt
+todo.txt

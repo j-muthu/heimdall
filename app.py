@@ -3,7 +3,7 @@ import time
 import os
 import requests
 from graph_service import get_graph
-from get_route import compute_route, render_route_image, generate_base_map, BASE_MAP_PATH
+from get_route import compute_route, render_route_image, generate_base_map, BASE_MAP_PATH, EXTENT_PATH
 
 
 app = Flask(__name__)
@@ -12,8 +12,8 @@ app = Flask(__name__)
 try:
     G = get_graph()
     print("Graph loaded successfully.")
-    # generate base map if missing
-    if not os.path.exists(BASE_MAP_PATH):
+        # generate base map if missing
+    if not os.path.exists(BASE_MAP_PATH) or not os.path.exists(EXTENT_PATH):
         print("Generating base map...")
         generate_base_map(G)
         print("Base map generated.")
