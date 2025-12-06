@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, redirect, url_for, jsonify
+from flask import Flask, render_template, request, redirect, url_for
 import time
 import os
 import requests
@@ -152,44 +152,6 @@ def route_plotter():
                             lighting=lit_pref,
                             safety=safety_slider,
                             exclude=",".join(crime_types) if crime_types else ""))
-
-
-# api endpoint
-@app.post('/api/route')
-def get_route():
-    data = request.json
-    if not data or 'start' not in data or 'end' not in data:
-        return jsonify({"error": "Missing start/end coordinates"}), 400
-    if not G:
-        return jsonify({"error": "Graph not loaded"}), 500
-
-    start_lat = data['start'].get('lat')
-    start_lon = data['start'].get('lon')
-    end_lat = data['end'].get('lat')
-    end_lon = data['end'].get('lon')
-    safety_slider = float(data.get('safety', 0.0))
-    exclusions = set(data.get('exclude', []))
-    lighting_mode = data.get('lighting', 'ignore')
-
-    result = compute_route(G, start_lat, start_lon, end_lat, end_lon, safety_slider, exclusions, lighting_mode)
-
-    if result.get("error"):
-        status = 404 if "No path" in result["error"] else 400
-        return jsonify({"error": result["error"]}), status
-
-    return jsonify({
-        "type": "Feature",
-        "geometry": {"type": "LineString", "coordinates": result["path_coords"]},
-        "properties": {
-            "length_meters": round(result["total_dist"], 2),
-            "time_minutes": round(result["total_time"], 0),
-            "safety_setting": safety_slider,
-            "excluded_crimes": list(exclusions),
-            "lighting_preference": lighting_mode,
-            "street_names": result["street_names"],
-            "street_distances": result["street_distances"],
-        }
-    })
 
 
 # Health check for Tsuru
