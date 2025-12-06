@@ -60,15 +60,15 @@ def heimdall_home():
     error = request.args.get("error")
     if error:
         error_messages = {
-            'geocode_failed': "Couldn't find one or both locations. Try being more specific.",
+            'geocode_failed': "Couldn't find one or both locations.",
             'graph_not_loaded': "Server error: road network not loaded.",
             'no_path': "No path found between those locations."
         }
         return render_template("index.html",
                                title="Heimdall",
-                               h1="Heimdall",
-                               error=error_messages.get(error, "Something went wrong."),
-                               form_entry="Try again:")
+                               h1="Heimdall, the Safe Route Planner",
+                               form_entry=error_messages.get(error, "Something went wrong.")+" Please try again."
+                               )
 
     start_lat = request.args.get('start_lat', type=float)
 
