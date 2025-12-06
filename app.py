@@ -3,6 +3,7 @@ import time
 import requests
 from graph_service import get_graph
 from get_route import compute_route, render_route_image
+from base_map import initialize_base_map, render_route_overlay
 
 
 app = Flask(__name__)
@@ -10,6 +11,7 @@ app = Flask(__name__)
 # Preloading graph on startup (because SQL struggles with network)
 try:
     G = get_graph()
+    initialize_base_map(G)
     print("Graph loaded successfully.")
 except Exception as e:
     print(f"Graph load failed: {e}")
@@ -90,7 +92,7 @@ def heimdall_home():
                                    title="Heimdall", h1="Routing Error",
                                    form_entry="Please try again.")
 
-        route_img_b64 = render_route_image(G, result["path_ids"], exclusions)
+        route_img_b64 = render_route_overlay(G, result["path_ids"])
 
         contents = {
             "title": f"{start_loc.title()} → {end_loc.title()}",
