@@ -12,7 +12,7 @@ app = Flask(__name__)
 try:
     G = get_graph()
     print("Graph loaded successfully.")
-        # generate base map if missing
+    # generate base map if missing
     if not os.path.exists(BASE_MAP_PATH) or not os.path.exists(EXTENT_PATH):
         print("Generating base map...")
         generate_base_map(G)
