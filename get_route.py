@@ -108,19 +108,30 @@ def compute_route(G, start_lat, start_lon, end_lat, end_lon,
     total_dist = 0
     filtered_risk = 0
 
-    unique_street_names = []
-    last_name = None
+    street_segments = []
+    current_name = None
+    current_distance = 0
 
     for i in range(len(path_ids) - 1):
         u, v = path_ids[i], path_ids[i + 1]     # this node & following node
         edge_data = G[u][v][0]      # MultiDiGraph (key 0, i.e. ignoring any similar edges for now)
 
-        # Access and collect the street name
-        current_name = edge_data.get('name')
-        if isinstance(current_name, str) and current_name.strip():
-            if current_name.lower() != 'unknown' and current_name != last_name:
-                unique_street_names.append(current_name)
-                last_name = current_name
+        # Access and collect the street name & length
+        edge_name = edge_data.get('name')
+        edge_length = edge_data.get('length', 0)
+        if isinstance(edge_name, str) and edge_name.strip() and edge_name.lower() != 'unknown':
+            normalized = edge_name
+        else:
+            normalized = None
+
+        if normalized is not None and normalized != current_name:
+            # new named street - save previous if exists
+            if current_name is not None:
+                street_segments.append((current_name, current_distance))
+            current_name = normalized
+            current_distance = edge_length
+        else:
+            current_distance += edge_length
 
         # Geometry (non straight) or straight line
         if edge_data.get('geometry'):
@@ -133,7 +144,7 @@ def compute_route(G, start_lat, start_lon, end_lat, end_lon,
             path_coords.append([u_d['x'], u_d['y']])
             path_coords.append([v_d['x'], v_d['y']])
 
-        total_dist += edge_data.get('length', 0)
+        total_dist += edge_length
         total_time = (total_dist / 1.68) / 60
 
         crime_breakdown = edge_data.get('crime_breakdown', {})
@@ -143,12 +154,16 @@ def compute_route(G, start_lat, start_lon, end_lat, end_lon,
             edge_risk = edge_data.get('total_crime', 0)
         filtered_risk += edge_risk
 
+    if current_name is not None:
+        street_segments.append((current_name, current_distance))
+
     return {
         "path_ids": path_ids,
         "path_coords": path_coords,
         "total_dist": total_dist,
         "filtered_risk": filtered_risk,
-        "street_names": unique_street_names,
+        "street_names": [s[0] for s in street_segments],
+        "street_distances": [s[1] for s in street_segments],
         "total_time": total_time,
         "error": None
 

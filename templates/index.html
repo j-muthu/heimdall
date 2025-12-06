@@ -16,7 +16,7 @@
         </h1>
 
         <h2 class="h2-style">
-        {{ h2 }}
+        {{ h2 | safe }}
         </h2>
 
             {% if intro %}
@@ -33,17 +33,17 @@
                     <h3 class="h2-style">Your Route:</h3>
                         <br>
                         <ol class="list-style">
+                            <li>Start at {{ start_loc }}</li>
                             {% for name in street_names %}
                                 {% if loop.first %}
-                                <li>Start on {{ name }}</li>
+                                <li>Head onto {{ name }}</li>
                                 {% else %}
-                                <li>Turn onto {{ name }}</li>
+                                <li>After {{ street_distances[loop.index0 - 1]|int }}m, turn onto {{ name }}</li>
                                 {% endif %}
                             {% endfor %}
+                            <li>After {{ street_distances[-1]|int }}m, arrive at {{ end_loc }}</li>
                         </ol>
                         <br>
-                        <p><b>Distance: {{ distance }}m</b></p>
-                        <p><b>Approximate walking time: {{time}} minutes</b></p>
                 </div>
             </div>
 

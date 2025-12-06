@@ -67,7 +67,7 @@ def heimdall_home():
         return render_template("index.html",
                                title="Heimdall",
                                h1="Heimdall, the Safe Route Planner",
-                               form_entry=error_messages.get(error, "Something went wrong.")+" Please try again."
+                               form_entry=error_messages.get(error, "Something went wrong.") + " Please try again."
                                )
 
     start_lat = request.args.get('start_lat', type=float)
@@ -107,11 +107,13 @@ def heimdall_home():
         contents = {
             "title": f"{start_loc.title()} → {end_loc.title()}",
             "h1": f"Safe route from {start_loc.title()} to {end_loc.title()}",
+            "h2": f"""Distance: {result['total_dist']:.0f}m
+            <br>Approximate walking time: {result['total_time']:.0f} minutes""",
+            "start_loc": start_loc.title(),
+            "end_loc": end_loc.title(),
             "route_image_b64": route_img_b64,
-            "distance": f"{result['total_dist']:.0f}",
             "street_names": result["street_names"],
-            "time": f"{result['total_time']:.0f}",
-
+            "street_distances": result["street_distances"],
         }
     else:
         # no params - show fresh homepage
@@ -188,7 +190,8 @@ def get_route():
             "safety_setting": safety_slider,
             "excluded_crimes": list(exclusions),
             "lighting_preference": lighting_mode,
-            "street_names": result["street_names"]
+            "street_names": result["street_names"],
+            "street_distances": result["street_distances"],
         }
     })
 
