@@ -16,18 +16,6 @@ except Exception as e:
     G = None
 
 
-"""
-INFORMATION FOR WHOEVER DOES THE FRONT END:
-Since we use nominatim for the search of a location (see app.get('/api/search'))
-and they have a hard limit at 1 request per second, we need to make sure this is
-followed in order to not get blocked.
-
-One idea would be to always already query the location, when a user has stopped typing for a while
-or when he left the textbox. That way, we can query start and origin separately, without
-any sort of delay and without breaking the limits of the Nominatim API.
-"""
-
-
 def geocode_location(query):
     """
     Proxy for Nominatim.

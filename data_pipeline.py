@@ -19,12 +19,7 @@ from models import Base, Edge, Node
 # We need to tell osmnx that 'lit' is also a relevant attribute!
 ox.settings.useful_tags_way += ["lit"]
 
-# --- FORCE LOCAL SQLITE --- might change back if josh works
-# DB_NAME = "safewalk.db"
-# print(f"--- FORCING LOCAL SQLITE CONNECTION: {DB_NAME} ---")
-# engine = create_engine(f"sqlite:///{DB_NAME}") 
-
-# ---- Configs ----
+# variables for extracting map from OSM
 LAT, LON = 51.495, -0.183
 RADIUS = 1500
 PLACE_NAME = "South Kensington, London"
@@ -55,20 +50,18 @@ def extract_highway_info(data):
 
 
 def run_pipeline():
-    # Setup database
-    print("Setting up Database...")
+    # SQLAlchemy creates the node and edge tables from the ORM classes 
     Base.metadata.create_all(engine)
 
-    # Graph Extraction
+    # extracting graph of streets using OSM
     print(f"Extracting Graph for {PLACE_NAME}...")
     G = ox.graph_from_point((LAT, LON), dist=RADIUS, network_type="walk")
     print(f"Graph loaded: {len(G.nodes)} nodes, {len(G.edges)} edges.\n")
 
-    # Crime Data Aggregation
+    # getting last 18 months of crime data from police.uk
     print("Fetching 18 months of Crime Data...")
     months = get_last_18_months()
     all_crimes = []
-
     for date in months:
         print(f"Fetching {date}...")
         try:
@@ -103,7 +96,7 @@ def run_pipeline():
             total_crime_df = total_crime_df.drop_duplicates(subset=['id'])
         print(f"Total Unique Crimes: {len(total_crime_df)}")
 
-    # Spatial Mapping
+    # mapping crimes to nodes
     print("\nMapping crimes to Nodes...")
     # Join using unprojected coordinates
     if not total_crime_df.empty:
@@ -142,7 +135,7 @@ def run_pipeline():
         c_u = node_crime_map.get(u, Counter())
         c_v = node_crime_map.get(v, Counter())
 
-        # merge the two coutners (Start Node + End Node)
+        # merge the two counters (Start Node + End Node)
         # This sums up the categories automatically: {"theft": 1} + {"theft": 2} = {"theft": 3}
         total_breakdown = c_u + c_v
 
@@ -172,6 +165,7 @@ def run_pipeline():
         # Convert the WKT String for Database
         geometry_str = str(geometry_obj)
 
+        # creating edge objects that will map to rows in the edges table
         edge = Edge(
             u_node=u,
             v_node=v,
@@ -185,7 +179,7 @@ def run_pipeline():
         )
         bulk_edges.append(edge)
 
-    # Prepare Nodes
+    # creating node objects that will map to rows in the nodes table
     print("\nPreparing Nodes...")
     bulk_nodes = []
     for node_id, data in G.nodes(data=True):
@@ -196,7 +190,7 @@ def run_pipeline():
         )
         bulk_nodes.append(node)
 
-    # Load to DB
+    # executing SQLAlchemy transaction to populate db
     print("\nSaving to Database...")
     with Session(engine) as session:
         session.execute(delete(Edge))
