@@ -1,13 +1,154 @@
 import io
+import os
+import json
 import networkx as nx
 import base64
 import numpy as np
 import osmnx as ox
 import matplotlib
 import matplotlib.pyplot as plt
+from PIL import Image, ImageDraw
 from graph_service import find_nearest_node
 
 matplotlib.use('Agg')
+
+# paths for cached base map
+BASE_MAP_PATH = os.path.join('static', 'base_map.png')
+EXTENT_PATH = os.path.join('static', 'base_map_extent.json')
+BASE_MAP_FIGSIZE = (12, 12)
+BASE_MAP_DPI = 150
+
+
+def generate_base_map(G):
+    """
+    generate static crime-colored base map. call once at startup.
+    uses ALL crime types for coloring (no exclusions).
+    """
+    all_crimes = []
+    for u, v, key, data in G.edges(keys=True, data=True):
+        crime_count = data.get('total_crime', 0)
+        all_crimes.append(crime_count)
+
+    threshold_medium, threshold_high = np.percentile(all_crimes, [90, 97.5])
+
+    edge_colors = []
+    for crime in all_crimes:
+        if crime > threshold_high:
+            edge_colors.append("#cc3333")
+        elif crime > threshold_medium:
+            edge_colors.append("#e67300")
+        else:
+            edge_colors.append("#333333")
+
+    fig, ax = ox.plot_graph(
+        G,
+        node_size=0,
+        edge_color=edge_colors,
+        edge_linewidth=1.5,
+        edge_alpha=0.8,
+        bgcolor="black",
+        show=False,
+        close=False,
+        figsize=BASE_MAP_FIGSIZE
+    )
+
+    # legend (includes route items - they'll be present on every final image anyway)
+    from matplotlib.lines import Line2D
+    legend_elements = [
+        Line2D([0], [0], color='#3b82f6', linewidth=3, label='Route'),
+        Line2D([0], [0], color='#e67300', linewidth=4, label='Medium crime'),
+        Line2D([0], [0], color='#cc3333', linewidth=4, label='High crime'),
+        Line2D([0], [0], marker='o', color='w', markerfacecolor='#3b82f6',
+               markeredgecolor='#d3d3d3', markersize=8, linestyle='None', label='Start'),
+        Line2D([0], [0], marker='o', color='w', markerfacecolor='#44ff44',
+               markeredgecolor='#d3d3d3', markersize=8, linestyle='None', label='End'),
+    ]
+    ax.legend(handles=legend_elements, loc='upper left',
+              facecolor='#222222', edgecolor='white', labelcolor='white', 
+              fontsize=12, handlelength=2.5)
+
+    xlim = ax.get_xlim()
+    ylim = ax.get_ylim()
+
+    # remove all margins so pixel mapping is exact
+    fig.subplots_adjust(left=0, right=1, top=1, bottom=0)
+
+    os.makedirs('static', exist_ok=True)
+    fig.savefig(BASE_MAP_PATH, format='png', dpi=BASE_MAP_DPI, facecolor='black')
+    plt.close(fig)
+
+    img_w = int(BASE_MAP_FIGSIZE[0] * BASE_MAP_DPI)
+    img_h = int(BASE_MAP_FIGSIZE[1] * BASE_MAP_DPI)
+
+    extent = {
+        'xlim': list(xlim),
+        'ylim': list(ylim),
+        'img_width': img_w,
+        'img_height': img_h
+    }
+    with open(EXTENT_PATH, 'w') as f:
+        json.dump(extent, f)
+
+    print(f"base map saved: {img_w}x{img_h}px")
+    return extent
+
+
+def render_route_image(G, path_ids, exclusions=None):
+    """
+    overlay route on pre-generated base map using PIL.
+    ~10-50x faster than regenerating entire map.
+    """
+    if exclusions is None:
+        exclusions = set()
+
+    base_img = Image.open(BASE_MAP_PATH).copy()
+    with open(EXTENT_PATH) as f:
+        extent = json.load(f)
+
+    img_w = extent['img_width']
+    img_h = extent['img_height']
+    xmin, xmax = extent['xlim']
+    ymin, ymax = extent['ylim']
+
+    def geo_to_px(lon, lat):
+        px = (lon - xmin) / (xmax - xmin) * img_w
+        py = img_h - (lat - ymin) / (ymax - ymin) * img_h  # y flipped
+        return (int(px), int(py))
+
+    draw = ImageDraw.Draw(base_img)
+
+    # collect route pixels
+    route_pixels = []
+    for i in range(len(path_ids) - 1):
+        u, v = path_ids[i], path_ids[i + 1]
+        edge_data = G[u][v][0]
+
+        if edge_data.get('geometry'):
+            for coord in edge_data['geometry'].coords:
+                route_pixels.append(geo_to_px(coord[0], coord[1]))
+        else:
+            route_pixels.append(geo_to_px(G.nodes[u]['x'], G.nodes[u]['y']))
+            route_pixels.append(geo_to_px(G.nodes[v]['x'], G.nodes[v]['y']))
+
+    # draw route
+    if len(route_pixels) > 1:
+        draw.line(route_pixels, fill='#3b82f6', width=5)
+
+    # markers
+    r = 12
+    start_px = geo_to_px(G.nodes[path_ids[0]]['x'], G.nodes[path_ids[0]]['y'])
+    end_px = geo_to_px(G.nodes[path_ids[-1]]['x'], G.nodes[path_ids[-1]]['y'])
+
+    draw.ellipse([start_px[0] - r, start_px[1] - r, start_px[0] + r, start_px[1] + r],
+                 fill='#3b82f6', outline='#d3d3d3', width=2)
+    draw.ellipse([end_px[0] - r, end_px[1] - r, end_px[0] + r, end_px[1] + r],
+                 fill='#44ff44', outline='#d3d3d3', width=2)
+
+    buf = io.BytesIO()
+    base_img.save(buf, format='PNG')
+    buf.seek(0)
+
+    return base64.b64encode(buf.read()).decode('utf-8')
 
 
 def compute_route(G, start_lat, start_lon, end_lat, end_lon, 
@@ -168,109 +309,3 @@ def compute_route(G, start_lat, start_lon, end_lat, end_lon,
         "error": None
 
     }
-
-
-def render_route_image(G, path_ids, exclusions=None):
-    if exclusions is None:
-        exclusions = set()
-
-    # === BUILD ROUTE EDGE SET FOR QUICK LOOKUP ===
-    route_edges = set()
-    for i in range(len(path_ids) - 1):
-        u, v = path_ids[i], path_ids[i + 1]
-        route_edges.add((u, v))
-        route_edges.add((v, u))
-
-    # === FIRST PASS: COMPUTE CRIME COUNTS ===
-    all_crimes = []
-    edge_info = []
-
-    for u, v, key, data in G.edges(keys=True, data=True):
-        crime_breakdown = data.get('crime_breakdown', {})
-        if crime_breakdown and isinstance(crime_breakdown, dict):
-            crime_count = sum(
-                count for crime_type, count in crime_breakdown.items()
-                if crime_type not in exclusions
-            )
-        else:
-            crime_count = data.get('total_crime', 0)
-        
-        all_crimes.append(crime_count)
-        edge_info.append((u, v, crime_count))
-
-    # === COMPUTE THRESHOLDS ===
-    threshold_medium, threshold_high = np.percentile(all_crimes, [90, 97.5])
-
-    # === BUILD COLOR LIST ===
-    COLOR_GREY = "#333333"
-    COLOR_ORANGE = "#e67300"
-    COLOR_RED = "#cc3333"
-    COLOR_ROUTE = "#3b82f6"
-    
-    edge_colors = []
-    for u, v, crime_count in edge_info:
-        # route edges are blue, regardless of crime
-        if (u, v) in route_edges:
-            edge_colors.append(COLOR_ROUTE)
-        elif crime_count > threshold_high:
-            edge_colors.append(COLOR_RED)
-        elif crime_count > threshold_medium:
-            edge_colors.append(COLOR_ORANGE)
-        else:
-            edge_colors.append(COLOR_GREY)
-
-    edge_linewidths = []
-    for u, v, crime_count in edge_info:
-        if (u, v) in route_edges:
-            edge_linewidths.append(3.0)  # thicker for route
-        else:
-            edge_linewidths.append(1.5)
-
-    # === PLOT EVERYTHING IN ONE CALL ===
-    fig, ax = ox.plot_graph(
-        G,
-        node_size=0,
-        edge_color=edge_colors,
-        edge_linewidth=edge_linewidths,
-        edge_alpha=0.8,
-        bgcolor="black",
-        show=False,
-        close=False
-    )
-
-    # === START AND END MARKERS ===
-    start_node = G.nodes[path_ids[0]]
-    end_node = G.nodes[path_ids[-1]]
-    ax.scatter(start_node['x'], start_node['y'], c='#3b82f6', s=100, zorder=5,
-               edgecolors='#d3d3d3', linewidths=2)
-    ax.scatter(end_node['x'], end_node['y'], c="#44ff44", s=100, zorder=5,
-               edgecolors='#d3d3d3', linewidths=2)
-
-    # === LEGEND ===
-    from matplotlib.lines import Line2D
-    legend_elements = [
-        Line2D([0], [0], color='#3b82f6', linewidth=3, label='Route'),
-        Line2D([0], [0], color='#e67300', linewidth=4, label='Medium crime street'),
-        Line2D([0], [0], color='#cc3333', linewidth=4, label='High crime street'),
-        Line2D([0], [0], marker='o', color='w', markerfacecolor='#3b82f6',
-               markeredgecolor='#d3d3d3', markersize=8, linestyle='None', label='Start'),
-        Line2D([0], [0], marker='o', color='w', markerfacecolor='#44ff44',
-               markeredgecolor='#d3d3d3', markersize=8, linestyle='None', label='End'),
-    ]
-
-    ax.legend(
-        handles=legend_elements,
-        loc='upper left',
-        facecolor='#222222',
-        edgecolor='white',
-        labelcolor='white',
-        fontsize=8
-    )
-
-    # === EXPORT ===
-    buf = io.BytesIO()
-    fig.savefig(buf, format='png', dpi=150, bbox_inches='tight', facecolor='black')
-    buf.seek(0)
-    plt.close(fig)
-
-    return base64.b64encode(buf.read()).decode('utf-8')

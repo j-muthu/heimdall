@@ -1,8 +1,9 @@
 from flask import Flask, render_template, request, redirect, url_for, jsonify
 import time
+import os
 import requests
 from graph_service import get_graph
-from get_route import compute_route, render_route_image
+from get_route import compute_route, render_route_image, generate_base_map, BASE_MAP_PATH
 
 
 app = Flask(__name__)
@@ -11,8 +12,15 @@ app = Flask(__name__)
 try:
     G = get_graph()
     print("Graph loaded successfully.")
+    # generate base map if missing
+    if not os.path.exists(BASE_MAP_PATH):
+        print("Generating base map...")
+        generate_base_map(G)
+        print("Base map generated.")
+    else:
+        print("Base map already exists, skipping generation.")
 except Exception as e:
-    print(f"Graph load failed: {e}")
+    print(f"Startup failed: {e}")
     G = None
 
 
