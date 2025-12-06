@@ -20,3 +20,4 @@ check_db.py
 osmnx_test.py
 verify_production.py
 *.png
+static/base_map_extent.json
