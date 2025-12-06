@@ -1,5 +1,10 @@
+import io
 import networkx as nx
+import base64
+import numpy as np
+import osmnx as ox
 import matplotlib
+import matplotlib.pyplot as plt
 from graph_service import find_nearest_node
 
 matplotlib.use('Agg')
@@ -163,3 +168,109 @@ def compute_route(G, start_lat, start_lon, end_lat, end_lon,
         "error": None
 
     }
+
+
+def render_route_image(G, path_ids, exclusions=None):
+    if exclusions is None:
+        exclusions = set()
+
+    # === BUILD ROUTE EDGE SET FOR QUICK LOOKUP ===
+    route_edges = set()
+    for i in range(len(path_ids) - 1):
+        u, v = path_ids[i], path_ids[i + 1]
+        route_edges.add((u, v))
+        route_edges.add((v, u))
+
+    # === FIRST PASS: COMPUTE CRIME COUNTS ===
+    all_crimes = []
+    edge_info = []
+
+    for u, v, key, data in G.edges(keys=True, data=True):
+        crime_breakdown = data.get('crime_breakdown', {})
+        if crime_breakdown and isinstance(crime_breakdown, dict):
+            crime_count = sum(
+                count for crime_type, count in crime_breakdown.items()
+                if crime_type not in exclusions
+            )
+        else:
+            crime_count = data.get('total_crime', 0)
+        
+        all_crimes.append(crime_count)
+        edge_info.append((u, v, crime_count))
+
+    # === COMPUTE THRESHOLDS ===
+    threshold_medium, threshold_high = np.percentile(all_crimes, [90, 97.5])
+
+    # === BUILD COLOR LIST ===
+    COLOR_GREY = "#333333"
+    COLOR_ORANGE = "#e67300"
+    COLOR_RED = "#cc3333"
+    COLOR_ROUTE = "#3b82f6"
+    
+    edge_colors = []
+    for u, v, crime_count in edge_info:
+        # route edges are blue, regardless of crime
+        if (u, v) in route_edges:
+            edge_colors.append(COLOR_ROUTE)
+        elif crime_count > threshold_high:
+            edge_colors.append(COLOR_RED)
+        elif crime_count > threshold_medium:
+            edge_colors.append(COLOR_ORANGE)
+        else:
+            edge_colors.append(COLOR_GREY)
+
+    edge_linewidths = []
+    for u, v, crime_count in edge_info:
+        if (u, v) in route_edges:
+            edge_linewidths.append(3.0)  # thicker for route
+        else:
+            edge_linewidths.append(1.5)
+
+    # === PLOT EVERYTHING IN ONE CALL ===
+    fig, ax = ox.plot_graph(
+        G,
+        node_size=0,
+        edge_color=edge_colors,
+        edge_linewidth=edge_linewidths,
+        edge_alpha=0.8,
+        bgcolor="black",
+        show=False,
+        close=False
+    )
+
+    # === START AND END MARKERS ===
+    start_node = G.nodes[path_ids[0]]
+    end_node = G.nodes[path_ids[-1]]
+    ax.scatter(start_node['x'], start_node['y'], c='#3b82f6', s=100, zorder=5,
+               edgecolors='#d3d3d3', linewidths=2)
+    ax.scatter(end_node['x'], end_node['y'], c="#44ff44", s=100, zorder=5,
+               edgecolors='#d3d3d3', linewidths=2)
+
+    # === LEGEND ===
+    from matplotlib.lines import Line2D
+    legend_elements = [
+        Line2D([0], [0], color='#3b82f6', linewidth=3, label='Route'),
+        Line2D([0], [0], color='#e67300', linewidth=4, label='Medium crime street'),
+        Line2D([0], [0], color='#cc3333', linewidth=4, label='High crime street'),
+        Line2D([0], [0], marker='o', color='w', markerfacecolor='#3b82f6',
+               markeredgecolor='#d3d3d3', markersize=8, linestyle='None', label='Start'),
+        Line2D([0], [0], marker='o', color='w', markerfacecolor='#44ff44',
+               markeredgecolor='#d3d3d3', markersize=8, linestyle='None', label='End'),
+    ]
+
+    ax.legend(
+        handles=legend_elements,
+        loc='upper left',
+        facecolor='#222222',
+        edgecolor='white',
+        labelcolor='white',
+        fontsize=8
+    )
+
+    # === EXPORT ===
+    buf = io.BytesIO()
+    fig.savefig(buf, format='png', dpi=150, bbox_inches='tight', facecolor='black')
+    buf.seek(0)
+    plt.close(fig)
+
+    return base64.b64encode(buf.read()).decode('utf-8')

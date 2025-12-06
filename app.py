@@ -1,32 +1,19 @@
 from flask import Flask, render_template, request, redirect, url_for, jsonify
 import time
-import threading
 import requests
 from graph_service import get_graph
-from get_route import compute_route
-from base_map import initialize_base_map, render_route_overlay
+from get_route import compute_route, render_route_image
+
 
 app = Flask(__name__)
 
-# deferred initialization
-G = None
-_init_done = False
-_init_error = None
-
-
-def _initialize():
-    global G, _init_done, _init_error
-    try:
-        G = get_graph()
-        initialize_base_map(G)
-        print("Graph and base map loaded successfully.")
-    except Exception as e:
-        print(f"Init failed: {e}")
-        _init_error = str(e)
-    finally:
-        _init_done = True
-    
-threading.Thread(target=_initialize, daemon=True).start()
+# Preloading graph on startup (because SQL struggles with network)
+try:
+    G = get_graph()
+    print("Graph loaded successfully.")
+except Exception as e:
+    print(f"Graph load failed: {e}")
+    G = None
 
 
 def geocode_location(query):
@@ -103,7 +90,7 @@ def heimdall_home():
                                    title="Heimdall", h1="Routing Error",
                                    form_entry="Please try again.")
 
-        route_img_b64 = render_route_overlay(G, result["path_ids"])
+        route_img_b64 = render_route_image(G, result["path_ids"], exclusions)
 
         contents = {
             "title": f"{start_loc.title()} → {end_loc.title()}",
@@ -202,12 +189,7 @@ def get_route():
 # To have it not ping a complicated home page, we just provide this empty health chec
 @app.route('/health')
 def health_check():
-    if _init_done and G is not None:
-        return "OK", 200
-    elif _init_done and _init_error:
-        return f"Init failed: {_init_error}", 500
-    else:
-        return "Initializing", 503
+    return "OK", 200
 
 if __name__ == "__main__":
     app.run(debug=True, threaded=True)
