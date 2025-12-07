@@ -151,6 +151,12 @@ def render_route_image(G, path_ids, exclusions=None):
     return base64.b64encode(buf.read()).decode('utf-8')
 
 
+def round_to_nearest_int(value, n):
+    if n == 0: 
+        return int(value)
+    return int(n * round(value / n))
+
+
 def compute_route(G, start_lat, start_lon, end_lat, end_lon, 
                   safety_slider=0.0, exclusions=None, lighting_mode='ignore'):
     """
@@ -268,7 +274,8 @@ def compute_route(G, start_lat, start_lon, end_lat, end_lon,
         if normalized is not None and normalized != current_name:
             # new named street - save previous if exists
             if current_name is not None:
-                street_segments.append((current_name, current_distance))
+                rounded_distance = round_to_nearest_int(current_distance, 50)
+                street_segments.append((current_name, rounded_distance))
             current_name = normalized
             current_distance = edge_length
         else:
@@ -286,6 +293,7 @@ def compute_route(G, start_lat, start_lon, end_lat, end_lon,
             path_coords.append([v_d['x'], v_d['y']])
 
         total_dist += edge_length
+        rounded_total_dist = round_to_nearest_int(total_dist, 100)
         total_time = (total_dist / 1.68) / 60
 
         crime_breakdown = edge_data.get('crime_breakdown', {})
@@ -296,12 +304,13 @@ def compute_route(G, start_lat, start_lon, end_lat, end_lon,
         filtered_risk += edge_risk
 
     if current_name is not None:
-        street_segments.append((current_name, current_distance))
+        rounded_distance = round_to_nearest_int(current_distance, 50)
+        street_segments.append((current_name, rounded_distance))
 
     return {
         "path_ids": path_ids,
         "path_coords": path_coords,
-        "total_dist": total_dist,
+        "total_dist": rounded_total_dist,
         "filtered_risk": filtered_risk,
         "street_names": [s[0] for s in street_segments],
         "street_distances": [s[1] for s in street_segments],

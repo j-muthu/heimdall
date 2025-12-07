@@ -151,14 +151,21 @@ html {
     justify-content: center;
     padding: 20px 0;
     flex-wrap: wrap;
+    align-items: flex-start;
+}
+
+.route-details .h2-style {
+    text-align: left; 
+    margin-bottom: 0.5rem; 
 }
 
 .map-and-summary {
     flex: 2 1 800px;
     padding: 15px;
     border-radius: 8px;
-    background-color: #DCE9F9;
+    background-color: transparent;  
     min-width: 300px;
+    overflow: hidden;
 }
 
 .route-details {
@@ -169,8 +176,7 @@ html {
     display: block; 
     width: 60%;
     min-width: 250px;
-    margin-left: auto;
-    margin-right: auto;
+    margin: 0;
     height: auto;
 }
 
@@ -248,14 +254,32 @@ width: fit-content;
     .route-display-container {
         flex-direction: column;
         justify-content: flex-start;
-        padding: 10px;
+        padding: 0;
+        gap: 20px
+    }
+
+    .map-and-summary {
+        padding: 0;
+        min-width: unset;
+        width: 100%;
     }
 
     .route-display-container .map-and-summary img {
     display: block; 
-    width: 120%;
+    width: 90%;
     margin-left: auto;
     margin-right: auto;
     height: auto;
+    }
+
+    .route-details {
+        width: 90%; 
+        margin: 0 auto;
+        padding: 15px;
+    }
+    
+    .route-details .h2-style {
+        text-align: center; 
+        margin-bottom: 0.5rem;
     }
 }
