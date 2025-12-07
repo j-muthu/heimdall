@@ -12,18 +12,16 @@ from graph_service import find_nearest_node
 
 matplotlib.use('Agg')
 
-# paths for cached base map
+# paths for cached base map (generated & stored in static folder)
+# use os.path.join because windows uses backslashes
 BASE_MAP_PATH = os.path.join('static', 'base_map.png')
 EXTENT_PATH = os.path.join('static', 'base_map_extent.json')
 BASE_MAP_FIGSIZE = (12, 12)
 BASE_MAP_DPI = 150
 
 
+# generating the base map, which will be overlaid by the route
 def generate_base_map(G):
-    """
-    generate static crime-colored base map. call once at startup.
-    uses ALL crime types for coloring (no exclusions).
-    """
     all_crimes = []
     for u, v, key, data in G.edges(keys=True, data=True):
         crime_count = data.get('total_crime', 0)
@@ -31,6 +29,7 @@ def generate_base_map(G):
 
     threshold_medium, threshold_high = np.percentile(all_crimes, [90, 97.5])
 
+    # colouring edges/streets for different crime percentiles
     edge_colors = []
     for crime in all_crimes:
         if crime > threshold_high:
@@ -40,6 +39,7 @@ def generate_base_map(G):
         else:
             edge_colors.append("#333333")
 
+    # plotting the map using osmnx
     fig, ax = ox.plot_graph(
         G,
         node_size=0,
@@ -52,7 +52,7 @@ def generate_base_map(G):
         figsize=BASE_MAP_FIGSIZE
     )
 
-    # legend (includes route items - they'll be present on every final image anyway)
+    # legend
     from matplotlib.lines import Line2D
     legend_elements = [
         Line2D([0], [0], color='#3b82f6', linewidth=3, label='Route'),
@@ -73,6 +73,7 @@ def generate_base_map(G):
     # remove all margins so pixel mapping is exact
     fig.subplots_adjust(left=0, right=1, top=1, bottom=0)
 
+    # saving as png
     os.makedirs('static', exist_ok=True)
     fig.savefig(BASE_MAP_PATH, format='png', dpi=BASE_MAP_DPI, facecolor='black')
     plt.close(fig)
@@ -80,6 +81,7 @@ def generate_base_map(G):
     img_w = int(BASE_MAP_FIGSIZE[0] * BASE_MAP_DPI)
     img_h = int(BASE_MAP_FIGSIZE[1] * BASE_MAP_DPI)
 
+    # creating dimensions of image so route can be exactly overlaid
     extent = {
         'xlim': list(xlim),
         'ylim': list(ylim),
@@ -87,68 +89,10 @@ def generate_base_map(G):
         'img_height': img_h
     }
     with open(EXTENT_PATH, 'w') as f:
-        json.dump(extent, f)
+        json.dump(extent, f)    # saving dimensions as json in static folder
 
     print(f"base map saved: {img_w}x{img_h}px")
     return extent
-
-
-def render_route_image(G, path_ids, exclusions=None):
-    """
-    overlay route on pre-generated base map using PIL.
-    ~10-50x faster than regenerating entire map.
-    """
-    if exclusions is None:
-        exclusions = set()
-
-    base_img = Image.open(BASE_MAP_PATH).copy()
-    with open(EXTENT_PATH) as f:
-        extent = json.load(f)
-
-    img_w = extent['img_width']
-    img_h = extent['img_height']
-    xmin, xmax = extent['xlim']
-    ymin, ymax = extent['ylim']
-
-    def geo_to_px(lon, lat):
-        px = (lon - xmin) / (xmax - xmin) * img_w
-        py = img_h - (lat - ymin) / (ymax - ymin) * img_h  # y flipped
-        return (int(px), int(py))
-
-    draw = ImageDraw.Draw(base_img)
-
-    # collect route pixels
-    route_pixels = []
-    for i in range(len(path_ids) - 1):
-        u, v = path_ids[i], path_ids[i + 1]
-        edge_data = G[u][v][0]
-
-        if edge_data.get('geometry'):
-            for coord in edge_data['geometry'].coords:
-                route_pixels.append(geo_to_px(coord[0], coord[1]))
-        else:
-            route_pixels.append(geo_to_px(G.nodes[u]['x'], G.nodes[u]['y']))
-            route_pixels.append(geo_to_px(G.nodes[v]['x'], G.nodes[v]['y']))
-
-    # draw route
-    if len(route_pixels) > 1:
-        draw.line(route_pixels, fill='#3b82f6', width=5)
-
-    # markers
-    r = 12
-    start_px = geo_to_px(G.nodes[path_ids[0]]['x'], G.nodes[path_ids[0]]['y'])
-    end_px = geo_to_px(G.nodes[path_ids[-1]]['x'], G.nodes[path_ids[-1]]['y'])
-
-    draw.ellipse([start_px[0] - r, start_px[1] - r, start_px[0] + r, start_px[1] + r],
-                 fill='#3b82f6', outline='#d3d3d3', width=2)
-    draw.ellipse([end_px[0] - r, end_px[1] - r, end_px[0] + r, end_px[1] + r],
-                 fill='#44ff44', outline='#d3d3d3', width=2)
-
-    buf = io.BytesIO()
-    base_img.save(buf, format='PNG')
-    buf.seek(0)
-
-    return base64.b64encode(buf.read()).decode('utf-8')
 
 
 def round_to_nearest_int(value, n):
@@ -157,20 +101,13 @@ def round_to_nearest_int(value, n):
     return int(n * round(value / n))
 
 
+# calculates route, returns dictionary with route info
 def compute_route(G, start_lat, start_lon, end_lat, end_lon, 
                   safety_slider=0.0, exclusions=None, lighting_mode='ignore'):
-    """
-    core routing logic. returns a dict with:
-      - path_ids: list of node ids
-      - path_coords: list of [lon, lat] for geojson
-      - total_dist: meters
-      - filtered_risk: crime count along path
-      - error: string if something went wrong, else None
-    """
     if exclusions is None:
         exclusions = set()
 
-    # Defining Road Hierarchies
+    # defining roads
     BUSY_ROADS = {'primary', 'primary_link', 'secondary', 'secondary_link', 'tertiary', 'tertiary_link'}
     VULNERABLE_ROADS = {'footway', 'service', 'path', 'track', 'cycleway', 'steps', 'pedestrian'}
 
@@ -318,3 +255,64 @@ def compute_route(G, start_lat, start_lon, end_lat, end_lon,
         "error": None
 
     }
+
+
+# rendering the route over the base map
+def render_route_image(G, path_ids, exclusions=None):
+    if exclusions is None:
+        exclusions = set()
+
+    # loading in base image (png) and its dimensions (json)
+    base_img = Image.open(BASE_MAP_PATH).copy()
+    with open(EXTENT_PATH) as f:
+        extent = json.load(f) 
+
+    img_w = extent['img_width']
+    img_h = extent['img_height']
+    xmin, xmax = extent['xlim']
+    ymin, ymax = extent['ylim']
+
+    # converting the lat & lon of route edges to exact pixel coordinates
+    def geo_to_px(lon, lat):
+        px = (lon - xmin) / (xmax - xmin) * img_w
+        py = img_h - (lat - ymin) / (ymax - ymin) * img_h
+        return (int(px), int(py))
+
+    # drawing interface to draw over the base image
+    draw = ImageDraw.Draw(base_img)
+
+    # collect route pixels
+    route_pixels = []
+    for i in range(len(path_ids) - 1):
+        u, v = path_ids[i], path_ids[i + 1]
+        edge_data = G[u][v][0]
+
+        if edge_data.get('geometry'):
+            for coord in edge_data['geometry'].coords:
+                route_pixels.append(geo_to_px(coord[0], coord[1]))
+        else:
+            route_pixels.append(geo_to_px(G.nodes[u]['x'], G.nodes[u]['y']))
+            route_pixels.append(geo_to_px(G.nodes[v]['x'], G.nodes[v]['y']))
+
+    # draw route
+    if len(route_pixels) > 1:
+        draw.line(route_pixels, fill='#3b82f6', width=5)
+
+    # markers for start & end nodes
+    r = 12
+    start_px = geo_to_px(G.nodes[path_ids[0]]['x'], G.nodes[path_ids[0]]['y'])
+    end_px = geo_to_px(G.nodes[path_ids[-1]]['x'], G.nodes[path_ids[-1]]['y'])
+
+    draw.ellipse([start_px[0] - r, start_px[1] - r, start_px[0] + r, start_px[1] + r],
+                 fill='#3b82f6', outline='#d3d3d3', width=2)
+    draw.ellipse([end_px[0] - r, end_px[1] - r, end_px[0] + r, end_px[1] + r],
+                 fill='#44ff44', outline='#d3d3d3', width=2)
+
+    # saving image as base64 string
+    # directly embeds the image in html without the need for a separate get request
+    # (the browser decodes it)
+    buf = io.BytesIO()
+    base_img.save(buf, format='PNG')
+    buf.seek(0)
+
+    return base64.b64encode(buf.read()).decode('utf-8')
