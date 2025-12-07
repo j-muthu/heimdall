@@ -7,21 +7,26 @@ from get_route import compute_route, render_route_image, generate_base_map, BASE
 
 
 app = Flask(__name__)
+G = None
+
 
 # Preloading graph on startup (because SQL struggles with network)
-try:
-    G = get_graph()
-    print("Graph loaded successfully.")
-    # generate base map if missing
-    if not os.path.exists(BASE_MAP_PATH) or not os.path.exists(EXTENT_PATH):
-        print("Generating base map...")
-        generate_base_map(G)
-        print("Base map generated.")
-    else:
-        print("Base map already exists, skipping generation.")
-except Exception as e:
-    print(f"Startup failed: {e}")
-    G = None
+def get_loaded_graph():
+    global G
+    if G is None:
+        G = get_graph()
+        # generate base map if missing
+        if not os.path.exists(BASE_MAP_PATH) or not os.path.exists(EXTENT_PATH):
+            generate_base_map(G)
+    return G
+
+
+# Health check for Tsuru
+# Apparently Tsuru pings the website every few seconds to check whether it is alive.
+# To have it not ping a complicated home page, we just provide this empty health chec
+@app.route('/health')
+def health_check():
+    return "OK", 200
 
 
 def geocode_location(query):
@@ -53,6 +58,7 @@ def geocode_location(query):
 @app.get("/")
 def heimdall_home():
     # shows homepage, or computes the route and renders the map
+    graph = get_loaded_graph()
     error = request.args.get("error")
     if error:
         error_messages = {
@@ -84,13 +90,13 @@ def heimdall_home():
         exclude_str = request.args.get('exclude', '')
         exclusions = set(exclude_str.split(',')) if exclude_str else set()
 
-        if not G:
+        if not graph:
             return render_template("index.html",
                                    title="Heimdall", h1="Error - graph not loaded",
                                    form_entry="Please try again.")
 
         # compute route
-        result = compute_route(G, start_lat, start_lon, end_lat, end_lon,
+        result = compute_route(graph, start_lat, start_lon, end_lat, end_lon,
                                safety_slider, exclusions, lighting_mode)
 
         if result.get("error"):
@@ -98,7 +104,7 @@ def heimdall_home():
                                    title="Heimdall", h1="Routing Error",
                                    form_entry="Please try again.")
 
-        route_img_b64 = render_route_image(G, result["path_ids"], exclusions)
+        route_img_b64 = render_route_image(graph, result["path_ids"], exclusions)
 
         contents = {
             "title": f"{start_loc.title()} → {end_loc.title()}",
@@ -153,13 +159,6 @@ def route_plotter():
                             safety=safety_slider,
                             exclude=",".join(crime_types) if crime_types else ""))
 
-
-# Health check for Tsuru
-# Apparently Tsuru pings the website every few seconds to check whether it is alive.
-# To have it not ping a complicated home page, we just provide this empty health chec
-@app.route('/health')
-def health_check():
-    return "OK", 200
 
 if __name__ == "__main__":
     app.run(debug=True, threaded=True)
