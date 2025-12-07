@@ -211,7 +211,7 @@ def compute_route(G, start_lat, start_lon, end_lat, end_lon,
         if normalized is not None and normalized != current_name:
             # new named street - save previous if exists
             if current_name is not None:
-                rounded_distance = round_to_nearest_int(current_distance, 50)
+                rounded_distance = min(round_to_nearest_int(current_distance, 10),5)
                 street_segments.append((current_name, rounded_distance))
             current_name = normalized
             current_distance = edge_length
@@ -230,7 +230,7 @@ def compute_route(G, start_lat, start_lon, end_lat, end_lon,
             path_coords.append([v_d['x'], v_d['y']])
 
         total_dist += edge_length
-        rounded_total_dist = round_to_nearest_int(total_dist, 100)
+        rounded_total_dist = min(round_to_nearest_int(total_dist, 50),25)
         total_time = (total_dist / 1.68) / 60
 
         crime_breakdown = edge_data.get('crime_breakdown', {})
@@ -241,7 +241,7 @@ def compute_route(G, start_lat, start_lon, end_lat, end_lon,
         filtered_risk += edge_risk
 
     if current_name is not None:
-        rounded_distance = round_to_nearest_int(current_distance, 50)
+        rounded_distance = min(round_to_nearest_int(current_distance, 10),5)
         street_segments.append((current_name, rounded_distance))
 
     return {
