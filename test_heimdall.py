@@ -193,20 +193,20 @@ class TestComputeRoute:
         # without exclusions, high safety avoids robbery
         with patch('get_route.find_nearest_node', side_effect=[1, 3]):
             result_no_exclude = compute_route(forked_graph, 0, 0, 0, 0,
-                                              safety_slider=1.0,
+                                              safety_slider=0.5,
                                               exclusions=set(),
                                               lighting_mode='ignore')
         
         # with robbery excluded, the "dangerous" path has no relevant crime
         with patch('get_route.find_nearest_node', side_effect=[1, 3]):
             result_exclude = compute_route(forked_graph, 0, 0, 0, 0,
-                                           safety_slider=1.0,
+                                           safety_slider=0.5,
                                            exclusions={'robbery'},
                                            lighting_mode='ignore')
         
-        # without exclusion: takes safe route
+        # without exclusion: crime penalty makes south route expensive
         assert 2 in result_no_exclude["path_ids"]
-        # with exclusion: takes shorter route (crime is "invisible")
+        # with exclusion: south route is just shorter, wins
         assert 4 in result_exclude["path_ids"]
     
     def test_no_path_returns_error(self):
