@@ -147,7 +147,7 @@ def route_plotter():
     time.sleep(1)  # nominatim rate limit
     end_lat, end_lon = geocode_location(end_loc)
 
-    if start_lat is None or end_lat is None:
+    if start_lat is None or end_lat is None or start_loc == end_loc:
         return redirect(url_for("heimdall_home", error="geocode_failed"))
 
     # redirect to GET with query params
