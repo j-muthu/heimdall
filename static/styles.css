@@ -147,11 +147,13 @@ html {
 
 .route-display-container {
     display: flex;
-    gap: 20px;
+    gap: 25px;
     justify-content: center;
     padding: 20px 0;
     flex-wrap: wrap;
     align-items: flex-start;
+    margin: 0 auto;
+    max-width: 1200px;
 }
 
 .route-details .h2-style {
@@ -160,8 +162,9 @@ html {
 }
 
 .map-and-summary {
-    flex: 2 1 800px;
+    flex: 0 1 65%;
     padding: 15px;
+    justify-content: center;
     border-radius: 8px;
     background-color: transparent;  
     min-width: 300px;
@@ -174,9 +177,10 @@ html {
 
 .route-display-container .map-and-summary img {
     display: block; 
-    width: 60%;
+    width: 100%;
     min-width: 250px;
-    margin: 0;
+    max-width: px;
+    margin: 0 auto;
     height: auto;
 }
 
