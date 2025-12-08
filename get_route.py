@@ -154,15 +154,14 @@ def compute_route(G, start_lat, start_lon, end_lat, end_lon,
             # Alley, i.e., scale crime up
             road_type_scale = 2.0
 
-        # CRIME PENALTY FORMULA: Add 10 meters per 1 crime on the path at safety = 1
-        crime_penalty = 0
-        if relevant_crime_count > 0 and safety_slider > 0:
-            crime_penalty = relevant_crime_count * safety_slider * 10 * road_type_scale
+        # CRIME PENALTY: 15m per crime, scales linearly with safety_slider
+        # at safety=0: no penalty. at safety=1: full 15m per crime
+        crime_penalty = relevant_crime_count * safety_slider * 15 * road_type_scale
 
-        # For people who prefer safety (>0.5 safety), have a base penalty for every vulnerable road type!
-        if highway_type in VULNERABLE_ROADS and safety_slider > 0.5:
-            # Add 50% of the length as a penalty for any vulnerable road
-            crime_penalty += length * 0.5
+        # VULNERABLE ROAD PENALTY: up to 30% of length, scales linearly
+        # at safety=0: no penalty. at safety=1: +30% length
+        if highway_type in VULNERABLE_ROADS:
+            crime_penalty += length * 0.3 * safety_slider
 
         # CALCULATE LIGHT PENALTY:
         lighting_penalty = 0
@@ -170,11 +169,11 @@ def compute_route(G, start_lat, start_lon, end_lat, end_lon,
 
         if not is_lit:
             if lighting_mode == 'strict':
-                # Add an insane penalty to make unlit streets practically impossible
+                # make unlit streets practically impossible
                 lighting_penalty = 100000
             elif lighting_mode == 'prefer':
-                # Add a moderate penalty of 10 times the road length (so shorter unlit roads are fine)
-                lighting_penalty = length * 10
+                # 2x penalty for unlit streets at maximum safety (scales with safety)
+                lighting_penalty = length * 2 * safety_slider
 
         # Return final weighting of the road
         return length + crime_penalty + lighting_penalty
