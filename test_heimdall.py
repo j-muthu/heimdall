@@ -11,6 +11,8 @@ which will fail the testing if there is no local postgresql server running,
 even though all tests are working fine and only using specifically for this
 test file created data. 
 """
+
+
 @pytest.fixture(autouse=True)
 def mock_db():
     # Replaces real postgresql db with a fake db (MagicMock())
