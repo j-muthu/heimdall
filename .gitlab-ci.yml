@@ -1,5 +1,6 @@
 stages:
   - format
+  - test
   - deploy
 
 python-formatting:
@@ -10,9 +11,19 @@ python-formatting:
   script:
     - flake8 *.py
 
+python-tests:
+  stage: test
+  image: python:3.12
+  needs: ["python-formatting"]
+  before_script:
+    - pip install -r requirements.txt
+    - pip install pytest
+  script:
+    - python -m pytest test_heimdall.py -v
+
 deploy-to-impaas:
   stage: deploy
-  needs: ["python-formatting"]
+  needs: ["python-tests"]
   image: ubuntu:latest
   variables:
     TSURU_TARGET: https://impaas.uk
