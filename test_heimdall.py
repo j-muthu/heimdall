@@ -3,7 +3,14 @@ import networkx as nx
 from unittest.mock import patch, MagicMock
 
 
-# mock the database before importing modules that use it
+"""
+Blocks real database connections during test collection.
+
+Without it, it will try to connect to the real db due to the chained imports, 
+which will fail the testing if there is no local postgresql server running,
+even though all tests are working fine and only using specifically for this
+test file created data. 
+"""
 @pytest.fixture(autouse=True)
 def mock_db():
     with patch('database.engine', MagicMock()):
