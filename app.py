@@ -68,7 +68,7 @@ def heimdall_home():
         }
         return render_template("index.html",
                                title="Heimdall",
-                               h1="Heimdall, the Safe Route Planner",
+                               h1="Heimdall, the Safe Route Planner for the South Kensington Area",
                                form_entry=error_messages.get(error, "Something went wrong.") + " Please try again."
                                )
 
@@ -121,7 +121,7 @@ def heimdall_home():
         # no params - show fresh homepage
         contents = {
             "title": "Heimdall",
-            "h1": "Heimdall, the Safe Route Planner",
+            "h1": "Heimdall, the Safe Route Planner for the South Kensington Area",
             "h2": "We'll get you from A to B, safely",
             "intro": """Heimdall plans routes that avoid crime hotspots,
             giving you peace of mind on your journey.""",
