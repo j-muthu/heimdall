@@ -1,5 +1,6 @@
 import io
 import os
+import math
 import json
 import networkx as nx
 import base64
@@ -98,7 +99,7 @@ def generate_base_map(G):
 def round_to_nearest_int(value, n):
     if n == 0: 
         return int(value)
-    return int(n * round(value / n))
+    return int(n * math.floor(value / n + 0.5))
 
 
 # calculates route, returns dictionary with route info

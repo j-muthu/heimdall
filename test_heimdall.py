@@ -3,7 +3,7 @@
 import pytest
 import networkx as nx
 from unittest.mock import patch, MagicMock
-from collections import Counter
+
 
 # we'll need to mock the database before importing modules that use it
 @pytest.fixture(autouse=True)
@@ -106,10 +106,10 @@ def forked_graph():
     graph with two paths from 1 to 3:
     
          (2) - safe, long
-        /   \\
-      (1)   (3)
-        \   /
-         (4) - dangerous, short
+        /  |
+      (1) (3)
+       |  /
+       (4) - dangerous, short
     """
     G = nx.MultiDiGraph()
     G.graph["crs"] = "EPSG:4326"
