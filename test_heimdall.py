@@ -13,7 +13,9 @@ test file created data.
 """
 @pytest.fixture(autouse=True)
 def mock_db():
+    # Replaces real postgresql db with a fake db (MagicMock())
     with patch('database.engine', MagicMock()):
+        # yields right after
         yield
 
 
